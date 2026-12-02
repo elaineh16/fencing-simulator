@@ -23,6 +23,7 @@ Three working pages, all single self-contained HTML files. Five real opponents a
 | Simulator, Level 1 · Single actions | Fencer cards, response grid (her actions × your 13 answers), coverage ranking, editable decision tree with coach checks | Built |
 | Simulator, Level 2 · Real bout | Bout report per tagged video: score touch by touch, feedback from built-in rules, her actions, your answers, distance and timing | Built |
 | ER in 3D | Scripted 3D replay of three answers to her big-step pressure | Sample |
+| Exchange in 3D (`3d/scenario.html`) | Scripted replay of any of her actions against up to three of your answers, opened from bout feedback or a grid cell; uses the bout's measured distance and steps | Built |
 | Video Lab | Video on device → both fencers tracked → video and 3D replay side by side → tag exchanges, footwork suggestions, measurements | Phase 2 built (not yet checked on a real clip) |
 | Next stage: bout trainer | Older whole-bout trainer with score, clock and priority minute | Parked |
 | Piste Épée | Original real-time arcade bout | Parked |
@@ -94,6 +95,8 @@ R(r, why, toConfirm)
 'erl-evidence'    [ { id, fencerId, branchKey, answer, result, clip: { file, key, t0, t1 }, date, source: 'video-tag' } ]
 ```
 
+**Scenario link** (`3d/scenario.html#<JSON>`): `{ v: 1, opp, branch: { label, sub, type, side }, from, meas: { dist, stepLen, tempo, steps, n }, options: [ { a, label, r, src, why, role, evidence } ] }`. The simulator computes each result and its source from her card; the page only animates it. A planner lays out who moves when from her action type and your answer, the result decides which touches land, and a reach check lengthens a lunge (up to a real lunge), aims at the arm, or starts the pair closer (and says so) until each landing touch reaches its target, while front feet stay apart.
+
 Evidence counts appear in the grid cells ("3/4"), the cell detail, the coverage list and the tree ("worked 3 of 4"). They never change the result shown in a cell: that still comes from experience, to confirm, or textbook.
 
 - **Answers (13):** straight attack, feint-disengage, beat attack, straight flèche, flèche in six opposition, attack into preparation, counter-attack, parry 4 riposte, parry 6 riposte, retreat, second intention, attack under the hand, coupé.
@@ -152,6 +155,7 @@ Repository: [elaineh16/fencing-simulator](https://github.com/elaineh16/fencing-s
 ```text
 index.html                     Simulator: Levels 0–2, fencers, grid, tree
 3d/sample-er.html                3D sample: ER's big-step pressure
+3d/scenario.html               Scripted 3D replay of any action and answers
 videolab/index.html            Video Lab, phases 1 and 2
 videolab/mp/                   Pose engine (tasks-vision 0.10.14) and model
 next-stage/bout-trainer.html   Parked whole-bout trainer
