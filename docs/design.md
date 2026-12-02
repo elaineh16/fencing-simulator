@@ -21,9 +21,9 @@ Three working pages, all single self-contained HTML files. Five real opponents a
 | --- | --- | --- |
 | Simulator, Level 0 · Ground | Every saved tree for every fencer in one view, with totals | Built |
 | Simulator, Level 1 · Single actions | Fencer cards, response grid (her actions × your 13 answers), coverage ranking, editable decision tree with coach checks | Built |
-| Simulator, Level 2 · Real bout | Placeholder listing what the bout level will add | Locked |
+| Simulator, Level 2 · Real bout | Bout report per tagged video: score touch by touch, feedback from built-in rules, her actions, your answers, distance and timing | Built |
 | ER in 3D | Scripted 3D replay of three answers to her big-step pressure | Sample |
-| Video Lab | Video on device → both fencers tracked → video and 3D replay side by side | Phase 1 built |
+| Video Lab | Video on device → both fencers tracked → video and 3D replay side by side → tag exchanges, footwork suggestions, measurements | Phase 2 built (not yet checked on a real clip) |
 | Next stage: bout trainer | Older whole-bout trainer with score, clock and priority minute | Parked |
 | Piste Épée | Original real-time arcade bout | Parked |
 
@@ -77,8 +77,24 @@ R(r, why, toConfirm)
 // Video analysis (IndexedDB 'epee-video-lab', key = fileName|size)
 { v: 1, start, end, W, H, times: Float64Array,
   slots: [ { present: Uint8Array, img: Float32Array(n*99), wl: Float32Array(n*99) } x2 ],
-  nameL, nameR, youSide }
+  nameL, nameR, youSide,
+  fencerId,                // opponent card this video is linked to (phase 2)
+  tags: [ { id, t0, t1, branchKey, answer, result, date,
+            foot: [ { id, sid, who: 'you' | 'opp', kind: 'advance' | 'retreat' | 'lunge' | 'fleche', t0, t1, ok } ],
+            dismissed: [sid] } ] }   // ok false = suggestion not yet confirmed
+
+// Tags (IndexedDB 'epee-video-lab' v2, store 'tags', same key) — tagging works without an analysis
+{ v: 1, key, file, title, date, fencerId, tags: [ { …as above, herOther, note, meas: { dist, stepLen, tempo, rt, launch, guessed } } ] }
+// branchKey '_other' = an action not on her card (described in herOther); it counts in the bout report, not in her grid
+
+// Shared between pages (localStorage)
+'erl-roster'      { v: 1, fencers: [ { id, name, custom, branches: [ { key, side, label, type } ] } ] }  // written by index.html
+'erl-video-names' { 'RIVAL': 'nr' }                                                                  // video name → fencer card
+'erl-bouts'       { [key]: { key, file, title, date, fencerId, oppName, youName, updated, tags: [ { id, t0, t1, branchKey, herOther, answer, result, note, meas } ] } }  // Level 2
+'erl-evidence'    [ { id, fencerId, branchKey, answer, result, clip: { file, key, t0, t1 }, date, source: 'video-tag' } ]
 ```
+
+Evidence counts appear in the grid cells ("3/4"), the cell detail, the coverage list and the tree ("worked 3 of 4"). They never change the result shown in a cell: that still comes from experience, to confirm, or textbook.
 
 - **Answers (13):** straight attack, feint-disengage, beat attack, straight flèche, flèche in six opposition, attack into preparation, counter-attack, parry 4 riposte, parry 6 riposte, retreat, second intention, attack under the hand, coupé.
 - **Action types (10):** simple attack, beat attack, compound attack, attack with a preparation step, flick, counter-attack, parry-riposte, parry or counter-attack, retreat, point in line.
@@ -105,7 +121,7 @@ Phase 1 found both fencers in 100% of frames on a 6-second section of YOU_vs_RIV
 
 ## Roadmap
 
-Phase 2 is next: tagging turns tracked video into evidence for the response grid.
+Phase 2 is built: tagging turns tracked video into evidence for the response grid. It still needs checking on a tagged section of YOU_vs_RIVAL.
 
 | Phase | Delivers | Done when |
 | --- | --- | --- |
@@ -127,7 +143,7 @@ Phase 2 is next: tagging turns tracked video into evidence for the response grid
 | Camera | Handheld, angled footage limits distance accuracy | Recording guide: side-on, tripod, centre line, 60 fps |
 | Device speed | Analysis on a phone is slow; slow devices skip frames | Analyse 10–30 s sections on a laptop; Faster option |
 | Privacy | Videos and scouting describe real people | Videos stay on device; never commit videos; consider initials or a private repo |
-| Accuracy of auto labels | Research footwork recognition reaches about 85% in lab conditions, far less for full moves in competition | Suggestions only; you confirm every tag |
+| Accuracy of auto labels | Research footwork recognition reaches about 85% in lab conditions, far less for full moves in competition | Suggestions only; you confirm every tag. Camera pan is estimated from whichever fencer has still feet; when both step at once it is interpolated |
 
 ## Repository layout and conventions
 
@@ -136,7 +152,7 @@ Repository: [elaineh16/fencing-simulator](https://github.com/elaineh16/fencing-s
 ```text
 index.html                     Simulator: Levels 0–2, fencers, grid, tree
 3d/sample-er.html                3D sample: ER's big-step pressure
-videolab/index.html            Video Lab, phase 1
+videolab/index.html            Video Lab, phases 1 and 2
 videolab/mp/                   Pose engine (tasks-vision 0.10.14) and model
 next-stage/bout-trainer.html   Parked whole-bout trainer
 arcade.html                    Parked real-time bout

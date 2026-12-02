@@ -49,6 +49,8 @@ h2 em{font-style:normal;font-family:var(--f-mono);letter-spacing:0;text-transfor
 .lvlmenu button.on{background:var(--ink);color:var(--paper)}
 .lvlmenu button.on span{color:#bbbbbb}
 .lvlmenu button:disabled{cursor:not-allowed}
+.lvlmenu a{text-align:left;border:1px solid transparent;border-radius:6px;padding:8px 10px;display:grid;gap:1px;color:inherit;text-decoration:none;border-top:1px solid var(--hair)}
+.lvlmenu a:hover{border-color:var(--ink)}
 .lvlmenu b{font-weight:600}
 .lvlmenu span{font-size:12.5px;color:var(--mid)}
 .lvl{display:flex;flex-direction:column;gap:22px}
@@ -146,6 +148,12 @@ table.rg{border-collapse:separate;border-spacing:4px;margin-left:-4px}
 .rg td button.conf{border:2px dashed var(--ink)}
 .rg td button.mine{background:var(--ink);color:var(--paper)}
 .rg td button.cur{outline:2px solid var(--ink);outline-offset:2px}
+.rg td button{position:relative}
+.rg td button .evn{position:absolute;right:1px;bottom:0;font:500 9.5px/1.1 var(--f-mono)}
+.glegend .sw.ev{font:500 9.5px var(--f-mono)}
+.evl{font-size:13px;display:grid;gap:2px}
+.evl a{color:inherit}
+.evline{font-size:12.5px;border:1px solid var(--ink);border-radius:4px;padding:1px 6px;justify-self:start}
 .half{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-radius:50%;background:linear-gradient(90deg,currentColor 50%,transparent 50%);vertical-align:middle}
 .glegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--mid);margin-top:8px}
 .glegend .sw{display:inline-grid;place-items:center;width:22px;height:20px;border:1px solid var(--hair);border-radius:4px;color:var(--ink);font-size:13px;margin-right:5px;vertical-align:middle}
@@ -159,13 +167,41 @@ table.rg{border-collapse:separate;border-spacing:4px;margin-left:-4px}
 .cv:hover .nm{text-decoration:underline}
 .cv.top .nm{font-weight:600}
 .cv .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cv .nm small{display:block;font-size:11px;color:var(--mid);font-weight:400}
+.cv .nm small{display:block;font-size:11px;color:var(--mid);font-weight:400;white-space:normal}
 .cv .num{font-family:var(--f-mono);font-size:11.5px;color:var(--mid);text-align:right;white-space:nowrap}
 .cbar{display:flex;height:12px;border:1px solid var(--ink);border-radius:2px;overflow:hidden}
 .cbar i{display:block;height:100%}
 .cbar .s{background:var(--ink)}
 .cbar .n{background:var(--paper)}
 .cbar .l{background:repeating-linear-gradient(45deg,var(--ink) 0 1.5px,var(--paper) 1.5px 4px)}
+/* Level 2 · bout report */
+.bhead{border:1.5px solid var(--ink);border-radius:8px;padding:12px 14px;display:grid;gap:4px}
+.bscore{font-family:var(--f-display);font-weight:700;font-size:clamp(28px,6vw,40px);line-height:1;text-transform:uppercase}
+.bsec{border-top:1.5px solid var(--ink);padding-top:12px;margin-top:18px;min-width:0}
+.bsec h3{margin:0 0 8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.bcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:0 24px}
+.strip{display:flex;flex-wrap:wrap;gap:4px}
+.tk{width:44px;display:grid;justify-items:center;gap:1px;padding:3px 0 4px;border:1.5px solid var(--ink);border-radius:5px;background:var(--paper);cursor:pointer;color:var(--ink)}
+.tk .n{font:500 10px var(--f-mono);color:var(--mid)}
+.tk .sy{font-size:17px;line-height:1.1}
+.tk .sc{font:500 11.5px var(--f-mono)}
+.tk.you{background:var(--ink);color:var(--paper)} .tk.you .n{color:#bbbbbb}
+.tk.none{border-style:dashed}
+.tk.open{border-style:dotted;color:var(--mid)}
+.tk.cur{outline:2px solid var(--ink);outline-offset:2px}
+.fb{margin:0;padding-left:22px;display:grid;gap:12px;max-width:90ch}
+.fb li{display:grid;gap:3px;font-size:14px}
+.fb .muted{font-size:13.5px}
+.refs{font-size:12.5px;color:var(--mid);display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.exref{font:500 12px var(--f-mono);border:1px solid var(--ink);border-radius:4px;background:var(--paper);padding:0 6px;cursor:pointer;color:var(--ink)}
+.exref:hover{background:var(--ink);color:var(--paper)}
+.btab{display:grid}
+.brow{display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(0,1.2fr);gap:4px 14px;padding:7px 0;border-bottom:1px solid var(--hair);font-size:13.5px;align-items:start}
+@media (max-width:560px){.brow{grid-template-columns:1fr auto}.brow .ba{grid-column:1 / -1}}
+.brow .bn small{display:block;color:var(--mid);font-size:12px}
+.brow .bc{display:flex;gap:8px;white-space:nowrap}
+.rc{font-family:var(--f-mono);font-size:13px}
+#bPick select{border:1px solid var(--ink);border-radius:5px;padding:6px 8px;background:var(--paper);max-width:100%}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -182,7 +218,8 @@ table.rg{border-collapse:separate;border-spacing:4px;margin-left:-4px}
         <div class="lvlmenu" id="lvlMenu" hidden>
           <button type="button" data-level="0"><b>Level 0 · Ground</b><span>Every tree you have built, for every fencer</span></button>
           <button type="button" data-level="1"><b>Level 1 · Single actions</b><span>Map one opponent: every action and your answer</span></button>
-          <button type="button" data-level="2"><b>Level 2 · Real bout</b><span>Locked: score, clock, piste and a whole bout</span></button>
+          <button type="button" data-level="2"><b>Level 2 · Real bout</b><span>Bout reports from your tagged videos</span></button>
+          <a href="videolab/index.html"><b>Video Lab</b><span>Track a bout video, tag each exchange; tags count here</span></a>
         </div>
       </div>
       <label class="live"><input type="checkbox" id="liveToggle" checked> <span id="liveText">Coach explanations by Claude</span></label>
@@ -198,17 +235,10 @@ table.rg{border-collapse:separate;border-spacing:4px;margin-left:-4px}
   </div>
 
   <div class="lvl" id="L2" hidden>
-    <section class="locked" aria-labelledby="g2">
-      <h2 id="g2" style="margin:0"><span>Level 2 · Real bout · locked</span></h2>
-      <p style="margin:0">The whole-bout simulation comes next: the same opponents, now inside a real bout.</p>
-      <ul>
-        <li>Score, clock and periods, with the priority minute when tied</li>
-        <li>Piste position and distance: your back foot near the end line changes everything</li>
-        <li>When a double helps or hurts you, depending on the score</li>
-        <li>Opponents who adapt to what you repeat</li>
-        <li>A full debrief of the bout, exchange by exchange</li>
-      </ul>
-      <p class="muted" style="margin:0" id="l2Status"></p>
+    <section aria-labelledby="g2">
+      <h2 id="g2"><span>Real bout · your bout reports</span></h2>
+      <div class="row" id="bPick" style="margin-bottom:12px"></div>
+      <div id="bReport"></div>
     </section>
   </div>
 
@@ -257,7 +287,7 @@ table.rg{border-collapse:separate;border-spacing:4px;margin-left:-4px}
         <div class="gridwrap"><table class="rg" id="rgrid"></table></div>
         <div class="glegend">
           <span><span class="sw">●</span>You score</span><span><span class="sw">✕</span>She scores</span><span><span class="sw"><span class="half" style="width:11px;height:11px"></span></span>Double</span><span><span class="sw">–</span>No touch</span>
-          <span><span class="sw exp">●</span>From your experience</span><span><span class="sw conf">●</span>To confirm</span><span><span class="sw">●</span>Textbook</span><span><span class="sw mine">●</span>Your answer in the tree</span>
+          <span><span class="sw exp">●</span>From your experience</span><span><span class="sw conf">●</span>To confirm</span><span><span class="sw">●</span>Textbook</span><span><span class="sw mine">●</span>Your answer in the tree</span><span><span class="sw ev">3/4</span>Video tags: worked 3 of 4</span>
         </div>
         <div id="cellOut"></div>
       </div>
@@ -455,8 +485,21 @@ const BUILTIN = [
 /* ---------- State ---------- */
 let custom = [];
 try{ custom = JSON.parse(localStorage.getItem('erl-fencers') || '[]'); if(!Array.isArray(custom)) custom = []; }catch(e){ custom = []; }
-const saveCustom = () => { try{ localStorage.setItem('erl-fencers', JSON.stringify(custom)); }catch(e){} };
+const saveCustom = () => { try{ localStorage.setItem('erl-fencers', JSON.stringify(custom)); }catch(e){} writeRoster(); };
 const ALL = () => BUILTIN.concat(custom);
+// The Video Lab reads this list to link a video name to a fencer card.
+function writeRoster(){ try{ localStorage.setItem('erl-roster', JSON.stringify({v:1, fencers: ALL().map(f => ({id:f.id, name:f.name, custom:!!f.custom, branches:f.branches.map(b => ({key:b.key, side:b.side, label:b.label, type:b.type}))}))})); }catch(e){} }
+writeRoster();
+/* ---------- Evidence from tagged video ('erl-evidence', written by the Video Lab) ---------- */
+let EVID = [];
+function loadEvidence(){ try{ const a = JSON.parse(localStorage.getItem('erl-evidence') || '[]'); EVID = Array.isArray(a) ? a.filter(e => e && e.fencerId && e.branchKey && ANS[e.answer] && VAL[e.result] !== undefined) : []; }catch(e){ EVID = []; } }
+loadEvidence();
+function evidence(fid, bkey, ans){
+  const list = EVID.filter(e => e.fencerId===fid && (!bkey || e.branchKey===bkey) && (!ans || e.answer===ans));
+  const c = {n:list.length, you:0, them:0, double:0, none:0, list}; list.forEach(e => c[e.result]++); return c;
+}
+const workedTxt = c => `worked ${c.you} of ${c.n}`;
+const clipLink = e => `<a href="videolab/index.html#clip=${encodeURIComponent(e.clip && e.clip.file || '')}&t=${e.clip ? e.clip.t0 : 0}">${esc(e.clip && e.clip.file || 'clip')} ${e.clip ? e.clip.t0.toFixed(2) + '–' + e.clip.t1.toFixed(2) + ' s' : ''}</a>`;
 let savedPlans = {};
 try{ savedPlans = JSON.parse(localStorage.getItem('erl-plans') || '{}') || {}; }catch(e){ savedPlans = {}; }
 const S = {fid:'nl', plans:savedPlans, ex:0, cur:null, bet:null, log:[], cardOpen:null, level:1};
@@ -518,6 +561,7 @@ function branchHTML(f, br, row){
   const ansNode = `<div class="node ans" id="a-${br.key}" style="grid-row:${row};grid-column:3">
     <label class="fl">You answer with<select data-resp="${br.key}">${opts}</select></label>
     <label class="fl">Why<textarea data-why="${br.key}" placeholder="Why does this work against ${esc(br.label.toLowerCase())}?">${esc(p.why)}</textarea></label>
+    ${(c => c.n ? `<span class="evline">Video tags: ${workedTxt(c)}</span>` : '')(p.resp ? evidence(f.id, br.key, p.resp) : {n:0})}
     <div class="row"><button class="btn o" type="button" data-check="${br.key}" ${p.resp?'':'disabled'}>Check</button></div>
   </div>`;
   let resNode;
@@ -574,8 +618,8 @@ function renderGrid(){
   const mineCols = new Set(f.branches.map(b => pl[b.key] && pl[b.key].resp).filter(Boolean));
   const head = `<tr><th></th>${keys.map(a => `<th class="ans ${mineCols.has(a)?'mineCol':''}" scope="col"><span>${SHORT[a]}</span></th>`).join('')}</tr>`;
   const rows = f.branches.map(b => `<tr><th class="act" scope="row"><b>${esc(b.label)}</b><small>${esc(b.side)} · ${Math.round(b.p*100)}%</small></th>` +
-    keys.map(a => { const r = res(f, b, a), src = srcOf(r), mine = pl[b.key] && pl[b.key].resp===a, cur = S.cell && S.cell.b===b.key && S.cell.a===a;
-      return `<td><button type="button" class="${src==='tb'?'':src} ${mine?'mine':''} ${cur?'cur':''}" data-cb="${b.key}" data-ca="${a}" aria-label="${esc(ANS[a].label)} against ${esc(b.label)}: ${RESULT_TXT[r.r]}, ${SRC_TXT[src]}${mine?', your answer':''}">${SYM[r.r]}</button></td>`; }).join('') + `</tr>`).join('');
+    keys.map(a => { const r = res(f, b, a), ev = evidence(f.id, b.key, a), src = srcOf(r), mine = pl[b.key] && pl[b.key].resp===a, cur = S.cell && S.cell.b===b.key && S.cell.a===a;
+      return `<td><button type="button" class="${src==='tb'?'':src} ${mine?'mine':''} ${cur?'cur':''}" data-cb="${b.key}" data-ca="${a}" aria-label="${esc(ANS[a].label)} against ${esc(b.label)}: ${RESULT_TXT[r.r]}, ${SRC_TXT[src]}${mine?', your answer':''}${ev.n?`, video tags: ${workedTxt(ev)}`:''}">${SYM[r.r]}${ev.n?`<span class="evn" aria-hidden="true">${ev.you}/${ev.n}</span>`:''}</button></td>`; }).join('') + `</tr>`).join('');
   $('#rgrid').innerHTML = head + rows;
   renderCell(); renderCoverage();
 }
@@ -587,8 +631,15 @@ function renderCell(){
   out.innerHTML = `<div class="cell"><div class="s muted">${esc(f.name)} ${b.side.toLowerCase()}: <b style="color:#000">${esc(b.label)}</b> · you answer: <b style="color:#000">${esc(ANS[a].label)}</b></div>
     <div class="big">${RESULT_TXT[r.r]}</div><div>${esc(r.why)}</div>
     <div><span class="tag ${src==='exp'?'k':''}">${SRC_TXT[src]}</span> <span class="tag">${verdict(f, b, a)}</span></div>
+    ${evHTML(f, b, a)}
     ${others ? `<div class="muted" style="font-size:13.5px">${others}</div>` : ''}
     <div class="row">${mine ? '<span class="muted">This is your answer in the tree.</span>' : `<button class="btn" type="button" data-use="1">Use as my answer to ${esc(b.label.toLowerCase())}</button>`}</div></div>`;
+}
+function evHTML(f, b, a){
+  const c = evidence(f.id, b.key, a); if(!c.n) return '';
+  const parts = ['you','them','double','none'].filter(k => c[k]).map(k => `${RESULT_TXT[k].toLowerCase()} ${c[k]}`).join(', ');
+  return `<div class="evl"><div><span class="tag k">From your video tags</span> <b>${workedTxt(c)}</b> <span class="muted">(${parts})</span></div>
+    ${c.list.slice(0, 6).map(e => `<div class="muted">${esc(e.date || '')} · ${RESULT_TXT[e.result].toLowerCase()} · ${clipLink(e)}</div>`).join('')}${c.n > 6 ? `<div class="muted">and ${c.n - 6} more</div>` : ''}</div>`;
 }
 function renderCoverage(){
   const f = F(), pl = plan(), list = Object.keys(ANS).map(a => coverage(f, a)).sort((x,y) => y.v - x.v || y.exp - x.exp || y.conf - x.conf || y.sc - x.sc);
@@ -597,7 +648,7 @@ function renderCoverage(){
   const planLine = pn ? `Your current tree: you score in <b>${Math.round(psc*100)}%</b> of her game, she scores in <b>${Math.round(pls*100)}%</b>${pn < f.branches.length ? ` (${f.branches.length - pn} branch${f.branches.length-pn===1?'':'es'} still unanswered)` : ''}.` : 'Answer branches in your tree to see how much of her game your plan covers.';
   $('#covOut').innerHTML = `<div class="plan">${planLine}</div>
     <div class="muted" style="font-size:12.5px">If you used one answer every time, weighted by how often she does each action. "Textbook only" means you have not tested it against her yet.</div>
-    ${list.map((c, i) => `<button type="button" class="cv ${i===0?'top':''}" data-cov="${c.a}" aria-label="${esc(ANS[c.a].label)}: you score ${Math.round(c.sc*100)}%, she scores ${Math.round(c.ls*100)}%"><span class="nm">${SHORT[c.a]}<small>${c.ev}</small></span>
+    ${list.map((c, i) => `<button type="button" class="cv ${i===0?'top':''}" data-cov="${c.a}" aria-label="${esc(ANS[c.a].label)}: you score ${Math.round(c.sc*100)}%, she scores ${Math.round(c.ls*100)}%"><span class="nm">${SHORT[c.a]}<small>${c.ev}${(e => e.n ? ` · video: ${workedTxt(e)}` : '')(evidence(f.id, '', c.a))}</small></span>
       <span class="cbar"><i class="s" style="width:${c.sc*100}%"></i><i class="n" style="width:${c.nt*100}%"></i><i class="l" style="width:${c.ls*100}%"></i></span>
       <span class="num">${Math.round(c.sc*100)}% · ${Math.round(c.ls*100)}%</span></button>`).join('')}
     <div class="glegend" style="margin-top:2px"><span><span class="sw" style="background:#000"></span>You score</span><span><span class="sw"></span>Double or nothing</span><span><span class="sw" style="background:repeating-linear-gradient(45deg,#000 0 1.5px,#fff 1.5px 4px)"></span>She scores</span></div>`;
@@ -724,7 +775,7 @@ function renderGround(){
   let branches = 0, answered = 0, checked = 0, best = 0, mine = 0; const used = {};
   fs.forEach(f => { const p = S.plans[f.id] || {}; f.branches.forEach(b => { branches++; const x = p[b.key]; if(x && x.resp){ answered++; used[x.resp] = (used[x.resp]||0)+1; if(x.checked){ checked++; const v = verdict(f, b, x.resp); if(v==='Best answer' || v==='As good as it gets here') best++; if(res(f, b, x.resp).yours) mine++; } } }); });
   const top = Object.entries(used).sort((a,b)=>b[1]-a[1])[0];
-  $('#gSum').innerHTML = `<span><b>${fs.length}</b>opponents</span><span><b>${branches}</b>branches</span><span><b>${answered}</b>answered</span><span><b>${checked}</b>checked</span><span><b>${best}</b>best answers</span>` +
+  $('#gSum').innerHTML = `<span><b>${fs.length}</b>opponents</span><span><b>${branches}</b>branches</span><span><b>${answered}</b>answered</span><span><b>${checked}</b>checked</span><span><b>${best}</b>best answers</span>` + (EVID.length ? `<span><b>${EVID.filter(e => fs.some(f => f.id===e.fencerId)).length}</b>tagged touches from video</span>` : '') +
     (top ? `<span>Your most used answer: <b style="font-family:var(--f-body);font-size:15px;font-weight:600">${esc(ANS[top[0]].label.toLowerCase())}</b>(${top[1]} ${top[1]===1?'branch':'branches'})</span>` : '');
   $('#gTrees').innerHTML = fs.map(f => {
     const p = S.plans[f.id] || {}, n = f.branches.length, gid = 'g-' + f.id;
@@ -758,12 +809,153 @@ function renderGround(){
 }
 $('#gTrees').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if(b){ setLevel(1); if(S.fid!==b.dataset.open) selectFencer(b.dataset.open, false); window.scrollTo({top:0}); } });
 
+/* ---------- Level 2: bout reports from tagged video ('erl-bouts', written by the Video Lab) ---------- */
+let BOUTS = {};
+function loadBouts(){ try{ const b = JSON.parse(localStorage.getItem('erl-bouts') || '{}'); BOUTS = b && typeof b==='object' && !Array.isArray(b) ? b : {}; }catch(e){ BOUTS = {}; } }
+loadBouts();
+const WORD = {you:'You score', them:'She scores', double:'Double', none:'No touch'};
+const fencerOf = b => b.fencerId ? ALL().find(x => x.id===b.fencerId) || null : null;
+const oppOf = b => { const f = fencerOf(b); return f ? f.name : (b.oppName || 'Opponent'); };
+const boutName = b => `${b.date || 'No date'} · vs ${oppOf(b)}${b.title ? ' · ' + b.title : ''}`;
+const pctTxt = (a, n) => n ? Math.round(a/n*100) + '%' : '–';
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0)/a.length : NaN;
+function scoreRun(tags){ let a = 0, c = 0; return tags.map(x => { const before = [a, c]; if(x.result==='you' || x.result==='double') a++; if(x.result==='them' || x.result==='double') c++; return {before, after:[a, c]}; }); }
+function actName(f, x){
+  if(x.branchKey==='_other') return x.herOther ? `"${x.herOther}" (not on her card)` : 'an action not on her card';
+  const br = f && x.branchKey ? brOf(f, x.branchKey) : null;
+  return br ? br.label.toLowerCase() : 'an untagged action';
+}
+const ansName = a => ANS[a] ? ANS[a].label.toLowerCase() : 'no answer tagged';
+const SRC_SHORT = {exp:'from your experience', conf:'to confirm', tb:'textbook'};
+const exRefs = list => list.map(x => `<button type="button" class="exref" data-ex="${x.i}" aria-label="Exchange ${x.i+1}">${x.i+1}</button>`).join('');
+function backsUp(f, p){
+  const br = f && p.b!=='_other' ? brOf(f, p.b) : null; if(!br) return '';
+  const r = res(f, br, p.a); return srcOf(r)==='conf' && p[r.r]===p.list.length ? 'This bout backs up that "to confirm" result.' : '';
+}
+function cardLine(f, bkey, a){
+  const br = f && bkey && bkey!=='_other' ? brOf(f, bkey) : null; if(!br || !ANS[a]) return '';
+  const r = res(f, br, a), src = srcOf(r);
+  return `Her card: ${ansName(a)} against ${esc(br.label.toLowerCase())} gives <b>${WORD[r.r].toLowerCase()}</b> <span class="tag ${src==='exp'?'k':''}">${SRC_SHORT[src]}</span> <button type="button" class="btn o" style="padding:1px 8px;font-size:12px" data-l1="${esc(f.id)}|${esc(bkey)}|${a}">See in Level 1</button>`;
+}
+// Feedback from fixed rules on the tags: the same tags always give the same points.
+function feedback(b, f){
+  const tags = b.tags, run = scoreRun(tags), done = tags.map((x, i) => ({...x, i})).filter(x => x.result), items = [];
+  const pairs = {};
+  done.forEach(x => { if(!x.branchKey || !x.answer) return; const k = x.branchKey + '|' + x.answer;
+    const p = pairs[k] = pairs[k] || {b:x.branchKey, a:x.answer, list:[], you:0, them:0, double:0, none:0, x}; p.list.push(x); p[x.result]++; });
+  const P = Object.values(pairs), used = new Set();
+  const bestOn = (bkey, not) => { const br = f && bkey!=='_other' ? brOf(f, bkey) : null; if(!br) return '';
+    const rank = {exp:0, conf:1, tb:2}, best = bestAnswers(f, br).filter(a => a!==not).sort((x, y) => rank[srcOf(res(f, br, x))] - rank[srcOf(res(f, br, y))]).slice(0, 3);
+    return best.length ? `Best answers to it on her card: ${best.map(a => `${ansName(a)} (${SRC_SHORT[srcOf(res(f, br, a))]})`).join(', ')}.` : ''; };
+  // 1. what she scored with
+  const leaks = P.filter(p => p.them >= 2).sort((x, y) => y.them - x.them);
+  if(!leaks.length){ const one = P.filter(p => p.them >= 1).sort((x, y) => y.them - x.them)[0]; if(one) leaks.push(one); }
+  leaks.forEach(p => { used.add(p.b + '|' + p.a); items.push({pri: 100 + p.them*5 - (p.them < 2 ? 40 : 0), kind:'Fix',
+    title:`Her ${esc(actName(f, p.x))} scored ${p.them} of ${p.list.length} times when you answered with ${ansName(p.a)}.`,
+    body:[bestOn(p.b, p.a) || (p.b==='_other' ? 'Add this action to her card to see the answers to it.' : ''), cardLine(f, p.b, p.a), backsUp(f, p)].filter(Boolean).join('<br>'), refs:p.list}); });
+  // 2. what worked
+  P.filter(p => p.you >= 2).sort((x, y) => y.you - x.you).forEach(p => { used.add(p.b + '|' + p.a); items.push({pri: 80 + p.you*5, kind:'Keep',
+    title:`${ANS[p.a].label} against her ${esc(actName(f, p.x))} worked ${p.you} of ${p.list.length}.`, body:[cardLine(f, p.b, p.a), backsUp(f, p)].filter(Boolean).join('<br>'), refs:p.list}); });
+  // 3. her card against this bout
+  if(f) P.forEach(p => { if(used.has(p.b + '|' + p.a) || p.b==='_other') return; const br = brOf(f, p.b); if(!br) return;
+    const r = res(f, br, p.a), src = srcOf(r), n = p.list.length, same = p[r.r];
+    if(n >= 2 && same === 0) items.push({pri:90, kind:'Your card', title:`Her card and this bout disagree on ${ansName(p.a)} against ${esc(br.label.toLowerCase())}.`,
+      body:`In this bout: ${['you','them','double','none'].filter(k => p[k]).map(k => `${WORD[k].toLowerCase()} ${p[k]}`).join(', ')}.<br>${cardLine(f, p.b, p.a)}`, refs:p.list});
+    else if(src==='conf' && same === n) items.push({pri:65, kind:'Your card', title:`This bout backs up a "to confirm" result: ${ansName(p.a)} against ${esc(br.label.toLowerCase())} gives ${WORD[r.r].toLowerCase()}.`, body:cardLine(f, p.b, p.a), refs:p.list}); });
+  // 4. how often she did each action, against her card
+  const onCard = done.filter(x => f && x.branchKey && x.branchKey!=='_other' && brOf(f, x.branchKey));
+  if(f && onCard.length >= 4) f.branches.forEach(br => { const k = onCard.filter(x => x.branchKey===br.key), share = k.length/onCard.length;
+    if(Math.abs(share - br.p) >= 0.25) items.push({pri:60, kind:'Pattern', title:`She used ${esc(br.label.toLowerCase())} in ${Math.round(share*100)}% of tagged exchanges. Her card says ${Math.round(br.p*100)}%.`, body:'Coverage in Level 1 is weighted by her card. Change the mix on her card if this bout is typical.', refs:k}); });
+  // 5. actions not on her card
+  const other = done.filter(x => x.branchKey==='_other');
+  if(other.length) items.push({pri:75, kind:'Your card', title:`She did ${other.length === 1 ? 'one action' : other.length + ' actions'} not on her card.`, body: esc([...new Set(other.map(x => x.herOther).filter(Boolean))].join('; ') || 'No description written.') + '<br>Add it to her card so it shows in her grid.', refs:other});
+  // 6. runs of her touches
+  let best = null, cur = [];
+  done.forEach(x => { if(x.result==='them'){ cur.push(x); if(!best || cur.length > best.length) best = cur.slice(); } else if(x.result!=='none') cur = []; });
+  if(best && best.length >= 3){ const acts = {}; best.forEach(x => { const k = actName(f, x); acts[k] = (acts[k]||0) + 1; }); const top = Object.entries(acts).sort((a, b) => b[1]-a[1])[0];
+    items.push({pri:55, kind:'Pattern', title:`She scored ${best.length} in a row (exchanges ${best[0].i+1} to ${best[best.length-1].i+1}).`, body:`Most of them with ${esc(top[0])} (${top[1]} of ${best.length}).`, refs:best}); }
+  // 7. doubles: they bring the end closer, which helps the leader
+  const dbl = done.filter(x => x.result==='double');
+  if(dbl.length >= 2){ const behind = dbl.filter(x => run[x.i].before[0] < run[x.i].before[1]).length;
+    items.push({pri: 50 + behind*5, kind:'Pattern', title:`${dbl.length} doubles${behind ? `, ${behind} of them when you were behind` : ''}.`, body:'A double brings the end of the bout closer: it helps whoever leads and hurts whoever trails.', refs:dbl}); }
+  // 8. timing, where the clip was measured
+  const m = (list, k) => list.map(x => x.meas && x.meas[k]).filter(v => typeof v === 'number' && !isNaN(v));
+  const dHer = m(done.filter(x => x.result==='them'), 'dist'), dYou = m(done.filter(x => x.result==='you'), 'dist');
+  if(dHer.length >= 2 && dYou.length >= 2) items.push({pri:40, kind:'Timing', title:`Her touches came from ≈ ${avg(dHer).toFixed(2)} m between front feet; yours from ≈ ${avg(dYou).toFixed(2)} m.`, body:'Approximate: scaled from leg length in the tracked sections.', refs:done.filter(x => x.meas && x.meas.dist != null && (x.result==='them' || x.result==='you'))});
+  const rHer = m(done.filter(x => x.result==='them'), 'rt'), rYou = m(done.filter(x => x.result==='you'), 'rt');
+  if(rHer.length >= 2 && rYou.length >= 2) items.push({pri:45, kind:'Timing', title:`Your response took ≈ ${Math.round(avg(rHer)*1000)} ms when she scored and ≈ ${Math.round(avg(rYou)*1000)} ms when you scored.`, body:'From her first move to yours, using the footwork in the tracked sections.', refs:done.filter(x => x.meas && x.meas.rt != null && (x.result==='them' || x.result==='you'))});
+  return items.sort((a, b) => b.pri - a.pri).slice(0, 5);
+}
+function reportHTML(b){
+  const f = fencerOf(b), opp = oppOf(b), tags = b.tags, run = scoreRun(tags), done = tags.map((x, i) => ({...x, i})).filter(x => x.result);
+  const fin = run.length ? run[run.length-1].after : [0, 0], open = tags.length - done.length;
+  const head = `<div class="bhead"><div class="bscore">You ${fin[0]} – ${fin[1]} ${esc(opp)}</div>
+    <div class="muted">${esc(b.date || 'No date')}${b.title ? ' · ' + esc(b.title) : ''} · ${esc(b.file)} · ${tags.length} exchange${tags.length===1?'':'s'} tagged${open ? `, ${open} without a result (not counted)` : ''}</div>
+    ${f ? '' : `<div class="muted">"${esc(b.oppName || 'The opponent')}" is not linked to a fencer card. Link it in the Video Lab to compare this bout with her card.</div>`}
+    <div><span class="tag k">From your video tags</span> <a href="videolab/index.html#clip=${encodeURIComponent(b.file)}&t=${tags[0] ? tags[0].t0 : 0}">Open in the Video Lab</a></div></div>`;
+  const strip = `<div class="strip" role="list">${tags.map((x, i) => `<button type="button" role="listitem" class="tk ${x.result || 'open'} ${S.boutEx===i?'cur':''}" data-ex="${i}" aria-label="Exchange ${i+1}: ${x.result ? WORD[x.result] : 'no result'}, score ${run[i].after.join(' to ')}">
+      <span class="n">${i+1}</span><span class="sy">${x.result ? SYM[x.result] : '?'}</span><span class="sc">${run[i].after.join('–')}</span></button>`).join('')}</div>
+    <div class="glegend"><span><span class="sw" style="background:#000;color:#fff">●</span>You score</span><span><span class="sw">✕</span>She scores</span><span><span class="sw"><span class="half" style="width:11px;height:11px"></span></span>Double</span><span><span class="sw" style="border-style:dashed">–</span>No touch</span><span>Under each: the score after it</span></div>
+    <div id="exOut">${exDetail(b, f)}</div>`;
+  const fb = feedback(b, f);
+  const fbHTML = fb.length ? `<ol class="fb">${fb.map(it => `<li><div><span class="tag ${it.kind==='Fix'?'k':''}">${it.kind}</span> <b>${it.title}</b></div>${it.body ? `<div class="muted">${it.body}</div>` : ''}<div class="refs">Exchanges ${exRefs(it.refs)}</div></li>`).join('')}</ol>`
+    : `<p class="muted" style="margin:0">Not enough tags for feedback yet. Tag at least 4 exchanges with her action, your answer and the result.</p>`;
+  // her actions
+  const byAct = {}; done.forEach(x => { const k = x.branchKey || ''; (byAct[k] = byAct[k] || []).push(x); });
+  const cnt = list => ['you','them','double','none'].map(k => { const n = list.filter(x => x.result===k).length; return n ? `<span class="rc">${SYM[k]} ${n}</span>` : ''; }).join('');
+  const acts = Object.entries(byAct).sort((a, b) => b[1].length - a[1].length).map(([k, list]) => {
+    const br = f && k && k!=='_other' ? brOf(f, k) : null, answers = {};
+    list.forEach(x => { const a = x.answer || ''; (answers[a] = answers[a] || []).push(x); });
+    return `<div class="brow"><div class="bn"><b>${esc(br ? br.label : k==='_other' ? 'Not on her card' : 'Action not tagged')}</b><small>${list.length} of ${done.length} (${pctTxt(list.length, done.length)})${br ? ` · card says ${Math.round(br.p*100)}%` : ''}</small></div>
+      <div class="bc">${cnt(list)}</div><div class="ba">${Object.entries(answers).map(([a, l]) => `${esc(a ? ANS[a].label : 'No answer tagged')} ×${l.length} <span class="muted">(${l.filter(x => x.result==='you').length} worked)</span>`).join('<br>')}</div></div>`; }).join('');
+  // your answers
+  const byAns = {}; done.forEach(x => { const k = x.answer || ''; (byAns[k] = byAns[k] || []).push(x); });
+  const answers = Object.entries(byAns).sort((a, b) => b[1].length - a[1].length).map(([a, list]) => `<div class="brow"><div class="bn"><b>${esc(a ? ANS[a].label : 'No answer tagged')}</b><small>used ${list.length} time${list.length===1?'':'s'}</small></div>
+      <div class="bc">${cnt(list)}</div><div class="ba">worked ${list.filter(x => x.result==='you').length} of ${list.length}</div></div>`).join('');
+  // timing
+  const mv = k => done.map(x => x.meas && x.meas[k]).filter(v => typeof v === 'number' && !isNaN(v));
+  const tm = [['Distance between front feet at launch', mv('dist'), v => `≈ ${v.toFixed(2)} m`], ['Her step length', mv('stepLen'), v => `≈ ${v.toFixed(2)} m`], ['Her step tempo', mv('tempo'), v => `one every ${v.toFixed(2)} s`], ['Your response time', mv('rt'), v => `${Math.round(v*1000)} ms`]].filter(r => r[1].length);
+  const timing = tm.length ? `<div class="btab">${tm.map(([l, v, fm]) => `<div class="brow"><div class="bn"><b>${l}</b><small>${v.length} exchange${v.length===1?'':'s'} measured</small></div><div class="bc"></div><div class="ba">average ${fm(avg(v))}</div></div>`).join('')}</div><p class="muted" style="margin:6px 0 0;font-size:12.5px">Approximate. Only exchanges inside a tracked section of the video are measured.</p>`
+    : `<p class="muted" style="margin:0;font-size:13.5px">No measurements yet. Analyse sections of the video in the Video Lab to measure distance and timing.</p>`;
+  return `${head}
+    <section class="bsec"><h3>Touch by touch</h3>${strip}</section>
+    <section class="bsec"><h3>Feedback</h3><p class="muted" style="margin:0 0 8px;font-size:12.5px">Built-in rules applied to your tags. Results from her card keep their source.</p>${fbHTML}</section>
+    <div class="bcols"><section class="bsec"><h3>Her actions</h3><div class="btab">${acts || '<p class="muted" style="margin:0">None tagged yet.</p>'}</div></section>
+    <section class="bsec"><h3>Your answers</h3><div class="btab">${answers || '<p class="muted" style="margin:0">None tagged yet.</p>'}</div></section></div>
+    <section class="bsec"><h3>Distance and timing</h3>${timing}</section>`;
+}
+function exDetail(b, f){
+  const i = S.boutEx; if(i == null || !b.tags[i]) return '<p class="muted" style="margin:8px 0 0;font-size:13px">Click a touch to see what happened.</p>';
+  const x = b.tags[i], m = x.meas, run = scoreRun(b.tags)[i];
+  const mm = m ? [m.dist != null && `distance at launch ≈ ${m.dist.toFixed(2)} m`, m.stepLen != null && `her step ≈ ${m.stepLen.toFixed(2)} m`, m.rt != null && `your response ${Math.round(m.rt*1000)} ms`].filter(Boolean).join(' · ') : '';
+  return `<div class="cell"><div class="s muted">Exchange ${i+1} · ${x.t0.toFixed(2)}–${x.t1.toFixed(2)} s · score before ${run.before.join('–')}</div>
+    <div class="big">${x.result ? WORD[x.result] : 'No result tagged'}</div>
+    <div>She did <b>${esc(actName(f, x))}</b>; you answered with <b>${esc(ansName(x.answer))}</b>.</div>
+    ${x.note ? `<div>Your note: ${esc(x.note)}</div>` : ''}${mm ? `<div class="muted">${mm} (approximate)</div>` : ''}
+    ${cardLine(f, x.branchKey, x.answer) ? `<div>${cardLine(f, x.branchKey, x.answer)}</div>` : ''}
+    <div><a href="videolab/index.html#clip=${encodeURIComponent(b.file)}&t=${x.t0}">Open this clip in the Video Lab</a></div></div>`;
+}
+function renderBouts(){
+  const list = Object.values(BOUTS).filter(b => b && Array.isArray(b.tags) && b.tags.length).sort((a, b) => (b.date||'').localeCompare(a.date||'') || (b.updated||0) - (a.updated||0));
+  if(!list.length){ $('#bPick').innerHTML = ''; $('#bReport').innerHTML = `<div class="locked"><b>No tagged bouts yet.</b><ol style="margin:0;padding-left:20px"><li>Open the <a href="videolab/index.html">Video Lab</a> and choose a bout video. It stays on this device.</li><li>Link the opponent to her fencer card.</li><li>Mark each exchange and set her action, your answer and the result.</li></ol><p class="muted" style="margin:0">Each tagged video becomes a bout report here: the score touch by touch, what she scored with, what worked for you, and feedback.</p></div>`; return; }
+  if(!S.bout || !BOUTS[S.bout] || !BOUTS[S.bout].tags.length){ S.bout = list[0].key; S.boutEx = null; }
+  $('#bPick').innerHTML = `<label class="fl">Bout<select id="bSel">${list.map(b => `<option value="${esc(b.key)}" ${b.key===S.bout?'selected':''}>${esc(boutName(b))}</option>`).join('')}</select></label>`;
+  $('#bReport').innerHTML = reportHTML(BOUTS[S.bout]);
+}
+$('#bPick').addEventListener('change', e => { if(e.target.id==='bSel'){ S.bout = e.target.value; S.boutEx = null; renderBouts(); } });
+$('#bReport').addEventListener('click', e => {
+  const ex = e.target.closest('[data-ex]');
+  if(ex){ S.boutEx = +ex.dataset.ex; renderBouts(); const el = $('#exOut'); if(el) el.scrollIntoView({block:'nearest'}); return; }
+  const l1 = e.target.closest('[data-l1]');
+  if(l1){ const [fid, b, a] = l1.dataset.l1.split('|'); setLevel(1); selectFencer(fid, false); S.cell = {fid, b, a}; renderGrid(); $('#rgrid').scrollIntoView({block:'center'}); }
+});
+
 /* ---------- Levels ---------- */
 const LEVEL_NAMES = ['Level 0 · Ground', 'Level 1 · Single actions', 'Level 2 · Real bout'];
 const LEVEL_DESC = [
   'Level 0: the ground. Every decision tree you have built, for every fencer, in one place.',
   'Level 1: single actions against real opponents. Map every action a fencer can throw at you, your answer to each, and what it leads to.',
-  'Level 2: a real bout. Locked for now.'
+  'Level 2: real bouts. A report on each bout you tagged in the Video Lab: the score touch by touch, her patterns, and what to change.'
 ];
 function setLevel(n){
   S.level = n;
@@ -772,8 +964,7 @@ function setLevel(n){
   document.querySelectorAll('#lvlMenu [data-level]').forEach(b => b.classList.toggle('on', +b.dataset.level===n));
   if(n===0) renderGround();
   if(n===1) drawWires();
-  if(n===2){ let total = 0, bestN = 0; ALL().forEach(f => { const p = S.plans[f.id] || {}; f.branches.forEach(b => { total++; const x = p[b.key]; if(x && x.resp && x.checked){ const v = verdict(f, b, x.resp); if(v==='Best answer' || v==='As good as it gets here') bestN++; } }); });
-    $('#l2Status').textContent = `Your level 1 progress: ${bestN} of ${total} branches answered with a best answer.`; }
+  if(n===2) renderBouts();
   try{ localStorage.setItem('erl-level', String(n)); }catch(e){}
 }
 function toggleMenu(open){
@@ -804,6 +995,11 @@ tree.addEventListener('click', e => {
 });
 $('#liveToggle').addEventListener('change', () => renderTree());
 
+window.addEventListener('storage', e => {
+  if(e.key==='erl-fencers'){ try{ const c = JSON.parse(e.newValue || '[]'); if(Array.isArray(c)) custom = c; }catch(err){} writeRoster(); }
+  if(e.key==='erl-evidence' || e.key==='erl-fencers'){ loadEvidence(); renderAll(); if(S.level===0) renderGround(); }
+  if(e.key==='erl-bouts' || e.key==='erl-fencers'){ loadBouts(); if(S.level===2) renderBouts(); }
+});
 renderAll();
 let startLevel = 1; try{ const v = parseInt(localStorage.getItem('erl-level')); if(v===0 || v===2) startLevel = v; }catch(e){}
 setLevel(startLevel);
