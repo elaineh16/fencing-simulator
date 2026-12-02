@@ -21,7 +21,7 @@ Three working pages, all single self-contained HTML files. Five real opponents a
 | --- | --- | --- |
 | Simulator, Level 0 · Ground | Every saved tree for every fencer in one view, with totals | Built |
 | Simulator, Level 1 · Single actions | Fencer cards, response grid (her actions × your 13 answers), coverage ranking, editable decision tree with coach checks | Built |
-| Simulator, Level 2 · Real bout | Placeholder listing what the bout level will add | Locked |
+| Simulator, Level 2 · Real bout | Bout report per tagged video: score touch by touch, feedback from built-in rules, her actions, your answers, distance and timing | Built |
 | ER in 3D | Scripted 3D replay of three answers to her big-step pressure | Sample |
 | Video Lab | Video on device → both fencers tracked → video and 3D replay side by side → tag exchanges, footwork suggestions, measurements | Phase 2 built (not yet checked on a real clip) |
 | Next stage: bout trainer | Older whole-bout trainer with score, clock and priority minute | Parked |
@@ -83,9 +83,14 @@ R(r, why, toConfirm)
             foot: [ { id, sid, who: 'you' | 'opp', kind: 'advance' | 'retreat' | 'lunge' | 'fleche', t0, t1, ok } ],
             dismissed: [sid] } ] }   // ok false = suggestion not yet confirmed
 
+// Tags (IndexedDB 'epee-video-lab' v2, store 'tags', same key) — tagging works without an analysis
+{ v: 1, key, file, title, date, fencerId, tags: [ { …as above, herOther, note, meas: { dist, stepLen, tempo, rt, launch, guessed } } ] }
+// branchKey '_other' = an action not on her card (described in herOther); it counts in the bout report, not in her grid
+
 // Shared between pages (localStorage)
 'erl-roster'      { v: 1, fencers: [ { id, name, custom, branches: [ { key, side, label, type } ] } ] }  // written by index.html
 'erl-video-names' { 'RIVAL': 'nr' }                                                                  // video name → fencer card
+'erl-bouts'       { [key]: { key, file, title, date, fencerId, oppName, youName, updated, tags: [ { id, t0, t1, branchKey, herOther, answer, result, note, meas } ] } }  // Level 2
 'erl-evidence'    [ { id, fencerId, branchKey, answer, result, clip: { file, key, t0, t1 }, date, source: 'video-tag' } ]
 ```
 

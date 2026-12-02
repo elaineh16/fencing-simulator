@@ -80,6 +80,8 @@ h2{margin:0 0 10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
 .fw.ok{border-style:solid;background:var(--ink);color:var(--paper)}
 .xb{position:absolute;top:3px;bottom:3px;min-width:20px;border:1.5px solid var(--ink);border-radius:4px;background:var(--soft);font:600 12px/1 var(--f-mono);padding:0;cursor:pointer;color:var(--ink)}
 .xb.on{background:var(--ink);color:var(--paper)}
+.band{position:absolute;top:0;bottom:0;background:var(--soft);border-left:1px dashed var(--ink);border-right:1px dashed var(--ink);pointer-events:none}
+.xc input[type=text]{border:1px solid var(--ink);border-radius:5px;padding:6px 8px;background:var(--paper);width:100%}
 .ph{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--ink);pointer-events:none}
 .pend{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--ink);pointer-events:none}
 .tlkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mid);margin-top:6px}
@@ -115,7 +117,7 @@ h2{margin:0 0 10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
   <header class="head">
     <a class="back" href="../index.html">← Épée Read Room</a>
     <h1>Épée Video Lab</h1>
-    <p>Turn a bout video into 3D, then tag each exchange. Your video stays on this device. It is read here in your browser and never uploaded.</p>
+    <p>Tag every exchange of a bout for your bout report, and turn sections into 3D. Your video stays on this device. It is read here in your browser and never uploaded.</p>
   </header>
 
   <section class="card" aria-labelledby="s1">
@@ -142,7 +144,7 @@ h2{margin:0 0 10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
       <div class="fld">Detail<div class="seg" id="stride"><button type="button" data-v="1" class="on">Most detail</button><button type="button" data-v="2">Faster</button></div></div>
       <button class="btn" type="button" id="analyse">Analyse this section</button>
     </div>
-    <p class="muted" style="margin:10px 0 0;font-size:13px" id="hint">Tip: analyse one exchange or a short run of touches (10 to 30 seconds) at a time. Use the video below to find the start and end. The video plays slowly while it is analysed, so a 20-second section takes a few minutes on a laptop.</p>
+    <p class="muted" style="margin:10px 0 0;font-size:13px" id="hint">Tagging (section 4) works without analysis; analysis adds footwork suggestions and measurements. Analyse one exchange or a short run of touches (10 to 30 seconds) at a time. Use the video below to find the start and end. The video plays slowly while it is analysed, so a 20-second section takes a few minutes on a laptop.</p>
     <div class="row" id="savedRow" hidden style="margin-top:10px"><span class="status" id="savedText"></span><button class="btn o sm" type="button" id="loadSaved">Load saved analysis</button></div>
     <div class="prog" id="prog" hidden>
       <div class="bar"><i id="barI"></i></div>
@@ -176,6 +178,11 @@ h2{margin:0 0 10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
 
   <section class="card" id="tagging" hidden aria-labelledby="s4t">
     <h2 id="s4t">4 · Tag exchanges</h2>
+    <div class="row" style="margin-bottom:10px">
+      <label class="fld">Bout<input type="text" id="bTitle" placeholder="e.g. Pool, NCAA regional"></label>
+      <label class="fld">Date<input type="date" id="bDate" style="border:1px solid var(--ink);border-radius:5px;padding:5px 8px;background:var(--paper)"></label>
+      <span class="status" id="scoreNow"></span>
+    </div>
     <div class="row">
       <label class="fld">Opponent card<select id="oppCard"></select></label>
       <button class="btn o sm" type="button" id="newF">New fencer</button>
@@ -192,10 +199,11 @@ h2{margin:0 0 10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
       <div class="wide row" style="align-items:center"><button class="btn" type="submit">Add fencer</button><button class="btn o" type="button" id="nfCancel">Cancel</button><span class="status" id="nfErr" aria-live="polite"></span></div>
       <p class="wide muted" style="margin:0;font-size:12.5px">Results start from the textbook for each type. Add her tells and notes in the simulator.</p>
     </form>
+    <div class="row" id="tlModeRow" hidden style="margin-top:12px;align-items:center"><span class="lbl">Timeline</span><div class="seg" id="tlMode"><button type="button" data-v="whole">Whole video</button><button type="button" data-v="section">Analysed section</button></div></div>
     <div class="tl" id="tl">
       <span class="ln" style="grid-row:1">You</span><span class="ln" style="grid-row:2">Her</span><span class="ln" style="grid-row:3">Touches</span>
       <div class="trk" id="trk" aria-label="Tagging timeline: click to move the video">
-        <div class="lane" id="laneYou"></div><div class="lane" id="laneOpp"></div><div class="lane" id="laneEx"></div>
+        <span class="band" id="band" hidden></span><div class="lane" id="laneYou"></div><div class="lane" id="laneOpp"></div><div class="lane" id="laneEx"></div>
         <span class="pend" id="pend" hidden></span><span class="ph" id="ph"></span>
       </div>
     </div>
@@ -245,13 +253,14 @@ function setFile(f){
   if(m.length === 2){ $('#nameL').value = m[0].trim(); $('#nameR').value = m[1].trim(); }
   $('#fileInfo').textContent = `${f.name} · ${(f.size/1048576).toFixed(0)} MB · reading…`;
   $('#setup').hidden = false; $('#viewer').hidden = false; $('#empty3d').hidden = false; $('#gapro').hidden = true; $('#swap').disabled = true;
-  $('#tagging').hidden = true; S.markT = null; S.selX = null; S.foot = []; S.motion = null;
+  $('#tagging').hidden = true; S.markT = null; S.selX = null; S.foot = []; S.motion = null; S.tagRec = null; S.tlMode = 'whole'; S.oppHow = '';
+  loadTagging();
   clearScene3D(); checkSaved().then(() => { if(S.pendingClip && f.name === S.pendingClip.file) $('#loadSaved').click(); });
 }
 video.addEventListener('loadedmetadata', () => {
   $('#fileInfo').textContent = `${S.file.name} · ${(S.file.size/1048576).toFixed(0)} MB · ${video.videoWidth}×${video.videoHeight} · ${fmt(video.duration)}`;
   $('#tEnd').value = Math.min(15, Math.floor(video.duration*10)/10);
-  $('#scrub').max = video.duration; resizeOverlay();
+  $('#scrub').max = video.duration; resizeOverlay(); initTagging();
 });
 video.addEventListener('error', () => { $('#fileInfo').textContent = 'This browser cannot play that video format. Try an MP4 (H.264) file.'; });
 $('#file').addEventListener('change', e => setFile(e.target.files[0]));
@@ -261,7 +270,7 @@ const drop = $('#drop');
 drop.addEventListener('drop', e => setFile(e.dataTransfer.files[0]));
 
 /* ---------------- Saved analyses (this browser only) ---------------- */
-function idb(){ return new Promise((res, rej) => { try{ const r = indexedDB.open('epee-video-lab', 1); r.onupgradeneeded = () => r.result.createObjectStore('runs'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }catch(e){ rej(e); } }); }
+function idb(){ return new Promise((res, rej) => { try{ const r = indexedDB.open('epee-video-lab', 2); r.onupgradeneeded = () => { for(const n of ['runs','tags']) if(!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }catch(e){ rej(e); } }); }
 async function saveRun(d){ try{ const db = await idb(); db.transaction('runs','readwrite').objectStore('runs').put(d, S.key); }catch(e){} }
 async function getRun(){ try{ const db = await idb(); return await new Promise(res => { const r = db.transaction('runs').objectStore('runs').get(S.key); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); }catch(e){ return null; } }
 async function checkSaved(){
@@ -272,11 +281,11 @@ $('#loadSaved').addEventListener('click', async () => { const d = await getRun()
 function applyNames(d){ $('#nameL').value = d.nameL; $('#nameR').value = d.nameR; S.youSide = d.youSide; document.querySelectorAll('#youSide button').forEach(b => b.classList.toggle('on', b.dataset.v === S.youSide)); }
 
 /* ---------------- 2. Setup controls ---------------- */
-$('#youSide').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; S.youSide = b.dataset.v; document.querySelectorAll('#youSide button').forEach(x => x.classList.toggle('on', x===b)); if(S.data){ S.data.youSide = S.youSide; buildScene3D(); saveRun(S.data); syncEvidence(); } });
+$('#youSide').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; S.youSide = b.dataset.v; document.querySelectorAll('#youSide button').forEach(x => x.classList.toggle('on', x===b)); if(S.data){ S.data.youSide = S.youSide; buildScene3D(); saveRun(S.data); } else initTagging(); if(S.tagRec) saveTags(); });
 $('#stride').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; S.stride = +b.dataset.v; document.querySelectorAll('#stride button').forEach(x => x.classList.toggle('on', x===b)); });
 $('#setStart').addEventListener('click', () => $('#tStart').value = video.currentTime.toFixed(1));
 $('#setEnd').addEventListener('click', () => $('#tEnd').value = video.currentTime.toFixed(1));
-['#nameL','#nameR'].forEach(id => $(id).addEventListener('input', () => { if(S.data){ S.data.nameL = $('#nameL').value; S.data.nameR = $('#nameR').value; updateTags(); renderOppCard(); saveRun(S.data); } }));
+['#nameL','#nameR'].forEach(id => $(id).addEventListener('input', () => { if(S.data){ S.data.nameL = $('#nameL').value; S.data.nameR = $('#nameR').value; updateTags(); saveRun(S.data); } if(S.tagRec){ renderOppCard(); renderTagging(); saveTags(); } }));
 
 function showErr(msg){ const e = $('#err'); e.textContent = msg; e.hidden = !msg; }
 
@@ -353,8 +362,6 @@ async function analyse(){
     $('#progText').textContent = 'Building the 3D replay…';
     setTimeout(async () => {
       S.data = pack(frames, start, end, W, H);
-      const old = await getRun();   // keep tags and the opponent link from an earlier analysis of this video
-      if(old){ S.data.tags = old.tags || []; if(old.fencerId !== undefined) S.data.fencerId = old.fencerId; }
       saveRun(S.data); checkSaved();
       $('#prog').hidden = true; buildScene3D();
       video.currentTime = start;
@@ -550,9 +557,9 @@ function buildScene3D(){
   const tags = [0,1].map(() => { const e = document.createElement('span'); e.className = 'tag3d'; $('#tags').appendChild(e); return e; });
   S.tagEls = tags; updateTags();
   $('#empty3d').hidden = true; $('#gapro').hidden = false; $('#swap').disabled = false;
-  $('#scrub').min = d.start; $('#scrub').max = d.end; $('#scrub').step = 0.001;
+  S.tlMode = 'section'; $('#scrub').step = 0.001;
   const both = S.scene.ok[0].reduce((a, v, i) => a + (v && S.scene.ok[1][i] ? 1 : 0), 0);
-  $('#rangeNote').textContent = `Analysed ${fmt(d.start)} to ${fmt(d.end)}: ${S.scene.n} frames, both fencers found in ${Math.round(both/S.scene.n*100)}%. The slider covers the analysed section.`;
+  $('#rangeNote').textContent = `Analysed ${fmt(d.start)} to ${fmt(d.end)}: ${S.scene.n} frames, both fencers found in ${Math.round(both/S.scene.n*100)}%. Switch the timeline to Whole video to tag the rest of the bout. The slider covers the analysed section.`;
   if(video.currentTime < d.start || video.currentTime > d.end) video.currentTime = d.start;
   initTagging();
 }
@@ -593,8 +600,9 @@ function poseFig(k, J){
 }
 function render3D(t){
   if(!S.scene || !renderer) return;
-  const fr = frameAt(t);
-  const info = [0,1].map(k => poseFig(k, jointsAt(k, fr)));
+  const fr = frameAt(t), inside = t >= S.data.start - 0.05 && t <= S.data.end + 0.05;
+  const info = [0,1].map(k => poseFig(k, inside ? jointsAt(k, fr) : null));
+  if(!inside) $('#gapro').textContent = 'outside the analysed section';
   const mid = info[0] && info[1] ? (info[0].hip[0] + info[1].hip[0])/2 : 0;
   if(info[0] && info[1]) $('#gapro').textContent = `gap ${Math.max(0, info[1].front - info[0].front).toFixed(2)} m between front feet (approx.)`;
   const you = S.data.youSide === 'R' ? 1 : 0, opp = 1 - you;
@@ -613,7 +621,7 @@ function resizeOverlay(){ const r = vpane.getBoundingClientRect(), dpr = Math.mi
 new ResizeObserver(resizeOverlay).observe(vpane);
 function drawOverlay(t){
   octx.clearRect(0, 0, ov.width, ov.height);
-  if(!S.scene || !$('#skel').checked || !video.videoWidth) return;
+  if(!S.scene || !$('#skel').checked || !video.videoWidth || t < S.data.start - 0.05 || t > S.data.end + 0.05) return;
   // where the video sits inside the pane (object-fit: contain)
   const sc = Math.min(ov.width/video.videoWidth, ov.height/video.videoHeight), vw = video.videoWidth*sc, vh = video.videoHeight*sc, ox = (ov.width - vw)/2, oy = (ov.height - vh)/2;
   const fr = frameAt(t), you = S.data.youSide === 'R' ? 1 : S.data.youSide === 'L' ? 0 : -1;
@@ -636,7 +644,7 @@ function drawOverlay(t){
 function pauseVideo(){ video.pause(); S.playing = false; $('#play').textContent = 'Play'; }
 $('#play').addEventListener('click', () => {
   if(S.playing){ pauseVideo(); return; }
-  if(S.data && (video.currentTime >= S.data.end - 0.02 || video.currentTime < S.data.start)) video.currentTime = S.data.start;
+  if(S.data && S.tlMode === 'section' && (video.currentTime >= S.data.end - 0.02 || video.currentTime < S.data.start)) video.currentTime = S.data.start;
   video.playbackRate = S.speed; video.play().then(() => { S.playing = true; $('#play').textContent = 'Pause'; }).catch(() => {});
 });
 video.addEventListener('click', () => $('#play').click());
@@ -646,7 +654,7 @@ $('#cam').addEventListener('click', e => { const b = e.target.closest('[data-v]'
 $('#swap').addEventListener('click', () => { S.swapped = !S.swapped; buildScene3D(); });
 document.addEventListener('keydown', e => { if(e.code === 'Space' && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName) && !$('#viewer').hidden){ e.preventDefault(); $('#play').click(); } });
 
-/* ---------------- 4. Tagging (phase 2) ---------------- */
+/* ---------------- 4. Tagging ---------------- */
 // Same answers and result codes as the simulator (index.html: ANS, R()).
 const ANS = [['straight','Straight attack'],['feint','Feint-disengage'],['beat','Beat attack'],['fleche','Straight flèche'],['fleche6','Flèche in six opposition'],['intoPrep','Attack into preparation'],['counter','Counter-attack'],['parry4','Parry 4 riposte'],['parry6','Parry 6 riposte'],['retreat','Retreat'],['second','Second intention'],['low','Attack under the hand'],['coupe','Coupé']];
 const RESULTS = [['you','You score'],['them','She scores'],['double','Double'],['none','No touch']];
@@ -658,8 +666,9 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;
 const readJSON = (k, def) => { try{ const v = JSON.parse(localStorage.getItem(k)); return v == null ? def : v; }catch(e){ return def; } };
 const writeJSON = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
 const uid = () => Math.random().toString(36).slice(2, 9);
-const youK = () => S.data && S.data.youSide === 'L' ? 0 : S.data && S.data.youSide === 'R' ? 1 : -1;
-const oppName = () => !S.data ? '' : (S.data.youSide === 'R' ? S.data.nameL : S.data.nameR) || '';
+const youK = () => S.youSide === 'L' ? 0 : S.youSide === 'R' ? 1 : -1;
+const oppName = () => (S.youSide === 'R' ? $('#nameL').value : $('#nameR').value).trim();
+const youName = () => (S.youSide === 'L' ? $('#nameL').value : S.youSide === 'R' ? $('#nameR').value : '').trim();
 const nameKey = s => String(s || '').trim().toUpperCase();
 
 /* Fencer list shared with the simulator: it writes 'erl-roster'; fencers added here go to 'erl-fencers'. */
@@ -763,56 +772,76 @@ function frontGapAt(t){
   return Math.max(0, front(1) - front(0));
 }
 
-/* ---- Tag state ---- */
-let tagSaveT = 0;
-function tagsChanged(){ clearTimeout(tagSaveT); tagSaveT = setTimeout(() => { if(S.data){ saveRun(S.data); syncEvidence(); } }, 300); renderTagging(); }
-function initTagging(){
-  const d = S.data; if(!d) return;
-  if(!Array.isArray(d.tags)) d.tags = [];
-  try{ S.motion = motion(S.scene, d); S.foot = detectFootwork(S.motion); }catch(e){ S.motion = null; S.foot = []; }
-  if(d.fencerId === undefined){
-    const map = readJSON('erl-video-names', {}), nm = nameKey(oppName());
-    if(map[nm] && fencerById(map[nm])){ d.fencerId = map[nm]; S.oppHow = 'Linked earlier to this name.'; }
-    else { const byName = fencerList().list.find(f => nameKey(f.name) === nm); if(byName){ d.fencerId = byName.id; S.oppHow = 'Matched by name. Change it if wrong.'; } }
+/* ---- Tag record: IndexedDB store 'tags', same key as the analysis (file name|size) ---- */
+const localDate = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+async function getTagRec(key){ try{ const db = await idb(); return await new Promise(res => { const r = db.transaction('tags').objectStore('tags').get(key); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); }catch(e){ return null; } }
+async function putTagRec(rec){ try{ const db = await idb(); db.transaction('tags','readwrite').objectStore('tags').put(rec, rec.key); }catch(e){} }
+async function loadTagging(){
+  const key = S.key, file = S.file;
+  let rec = await getTagRec(key);
+  if(!rec){
+    rec = {v:1, key, file:file.name, title:'', date:localDate(new Date(file.lastModified || Date.now())), tags:[]};
+    const run = await getRun();   // tags made before they had their own store
+    if(run && Array.isArray(run.tags) && run.tags.length){ rec.tags = run.tags; rec.fencerId = run.fencerId; }
   }
-  d.tags.forEach(syncSuggestions);
-  $('#tagging').hidden = false; $('#nf').hidden = true;
+  if(key !== S.key) return;
+  S.tagRec = rec; initTagging();
+}
+let tagSaveT = 0;
+function saveTags(){ clearTimeout(tagSaveT); tagSaveT = setTimeout(() => { const r = S.tagRec; if(!r) return; storeMeasures(); putTagRec(r); syncEvidence(); syncBout(); }, 300); }
+function tagsChanged(){ saveTags(); renderTagging(); }
+function initTagging(){
+  const r = S.tagRec; if(!r || !video.duration) return;
+  if(S.data && S.scene){ try{ S.motion = motion(S.scene, S.data); S.foot = detectFootwork(S.motion); }catch(e){ S.motion = null; S.foot = []; } }
+  else { S.motion = null; S.foot = []; }
+  if(r.fencerId === undefined){
+    const map = readJSON('erl-video-names', {}), nm = nameKey(oppName());
+    if(map[nm] && fencerById(map[nm])){ r.fencerId = map[nm]; S.oppHow = 'Linked earlier to this name.'; }
+    else { const byName = fencerList().list.find(f => nameKey(f.name) === nm); if(byName){ r.fencerId = byName.id; S.oppHow = 'Matched by name. Change it if wrong.'; } }
+  }
+  r.tags.forEach(syncSuggestions);
+  $('#tagging').hidden = false;
+  $('#bTitle').value = r.title || ''; $('#bDate').value = r.date || '';
+  $('#tlModeRow').hidden = !S.data;
   renderOppCard(); renderTagging();
-  if(S.pendingClip && S.file && S.file.name === S.pendingClip.file){ const t = S.pendingClip.t; S.pendingClip = null; const x = d.tags.find(x => Math.abs(x.t0 - t) < 0.05); if(x) S.selX = x.id; pauseVideo(); video.currentTime = clamp(t, d.start, d.end); renderTagging(); }
+  if(S.motion && r.tags.length) saveTags();   // store measurements for the bout report
+  if(S.pendingClip && S.file && S.file.name === S.pendingClip.file){ const t = S.pendingClip.t; S.pendingClip = null; const x = r.tags.find(x => Math.abs(x.t0 - t) < 0.05); if(x) S.selX = x.id; seekTo(t); renderTagging(); }
 }
 const whoOf = k => k === youK() ? 'you' : 'opp';
 function sugId(e){ return whoOf(e.k) + '-' + e.kind + '-' + Math.round(e.t0*100); }
 // Copy suggestions that fall inside the exchange as unconfirmed chips; drop unconfirmed ones now outside it.
 function syncSuggestions(x){
   if(!Array.isArray(x.foot)) x.foot = []; if(!Array.isArray(x.dismissed)) x.dismissed = [];
-  if(youK() < 0) return;
+  if(youK() < 0 || !S.foot || !S.foot.length) return;
   x.foot = x.foot.filter(c => c.ok || !c.sid || (c.t1 > x.t0 && c.t0 < x.t1));
-  (S.foot || []).forEach(e => {
+  S.foot.forEach(e => {
     if(!(e.t1 > x.t0 && e.t0 < x.t1)) return; const sid = sugId(e);
     if(x.dismissed.includes(sid) || x.foot.some(c => c.sid === sid)) return;
     x.foot.push({id:uid(), sid, who:whoOf(e.k), kind:e.kind, t0:e.t0, t1:e.t1, ok:false});
   });
   x.foot.sort((a, b) => a.t0 - b.t0);
 }
+// running score: a double gives both a touch, no touch changes nothing
+function scoreAfter(tags, i){ let a = 0, b = 0; for(let j = 0; j <= i; j++){ const r = tags[j].result; if(r === 'you' || r === 'double') a++; if(r === 'them' || r === 'double') b++; } return [a, b]; }
 
 /* ---- Opponent card ---- */
 function renderOppCard(){
-  const d = S.data, {list, roster} = fencerList(), sel = $('#oppCard');
-  sel.innerHTML = `<option value="">Not linked</option>` + list.map(f => `<option value="${esc(f.id)}" ${d.fencerId === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
-  const nm = oppName(), f = d.fencerId ? fencerById(d.fencerId) : null;
-  let note = '';
-  if(youK() < 0) note = 'Mark which fencer is you in section 2 to tag exchanges.';
-  else if(!f) note = `Link "${nm}" to a fencer card so tagged touches reach the simulator.` + (roster ? '' : ' Open the simulator once on this device to load its fencers.');
-  else note = `"${nm}" is ${f.name}. ` + (S.oppHow || '');
-  $('#oppNote').textContent = note;
+  const r = S.tagRec, {list, roster} = fencerList(), sel = $('#oppCard');
+  sel.innerHTML = `<option value="">Not linked</option>` + list.map(f => `<option value="${esc(f.id)}" ${r.fencerId === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
+  const nm = oppName() || 'the opponent', f = r.fencerId ? fencerById(r.fencerId) : null;
+  $('#oppNote').textContent = youK() < 0 ? 'Mark which fencer is you in section 2.' : !f ? `Link "${nm}" to a fencer card so her actions come from the card and touches reach her grid.` + (roster ? '' : ' Open the simulator once on this device to load its fencers.') : `"${nm}" is ${f.name}. ` + (S.oppHow || '');
 }
 $('#oppCard').addEventListener('change', e => {
-  const d = S.data; if(!d) return; d.fencerId = e.target.value || null; S.oppHow = '';
+  const r = S.tagRec; if(!r) return; r.fencerId = e.target.value || null; S.oppHow = '';
   const map = readJSON('erl-video-names', {}), nm = nameKey(oppName());
-  if(nm){ if(d.fencerId) map[nm] = d.fencerId; else delete map[nm]; writeJSON('erl-video-names', map); }
-  d.tags.forEach(x => { if(x.branchKey && !(fencerById(d.fencerId) || {branches:[]}).branches.some(b => b.key === x.branchKey)) x.branchKey = ''; });
+  if(nm){ if(r.fencerId) map[nm] = r.fencerId; else delete map[nm]; writeJSON('erl-video-names', map); }
+  const f = fencerById(r.fencerId);
+  r.tags.forEach(x => { if(x.branchKey && x.branchKey !== '_other' && !(f && f.branches.some(b => b.key === x.branchKey))) x.branchKey = ''; });
   renderOppCard(); tagsChanged();
 });
+$('#bTitle').addEventListener('input', e => { if(S.tagRec){ S.tagRec.title = e.target.value; saveTags(); } });
+$('#bDate').addEventListener('change', e => { if(S.tagRec){ S.tagRec.date = e.target.value; saveTags(); } });
+$('#tlMode').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; S.tlMode = b.dataset.v; renderTagging(); });
 $('#nfAtkT').innerHTML = TYPE_LIST.filter(t => t[2]).map(t => `<option value="${t[0]}">${t[1]}</option>`).join('');
 $('#nfDefT').innerHTML = TYPE_LIST.filter(t => !t[2]).map(t => `<option value="${t[0]}">${t[1]}</option>`).join('');
 $('#newF').addEventListener('click', () => { const f = $('#nf'); f.hidden = !f.hidden; if(!f.hidden){ $('#nfName').value = oppName(); $('#nfErr').textContent = ''; $('#nfName').focus(); } });
@@ -831,21 +860,35 @@ $('#nf').addEventListener('submit', e => {
   $('#oppCard').value = f.id; $('#oppCard').dispatchEvent(new Event('change'));
 });
 
-/* ---- Evidence for the simulator ('erl-evidence') ---- */
-const complete = x => x.branchKey && x.answer && x.result;
+/* ---- Shared with the simulator: 'erl-evidence' (her grid) and 'erl-bouts' (Level 2 bout report) ---- */
+const onCard = x => x.branchKey && x.branchKey !== '_other';
 function syncEvidence(){
-  if(!S.data || !S.file) return;
-  const d = S.data, all = readJSON('erl-evidence', []);
-  const keep = (Array.isArray(all) ? all : []).filter(e => !(e && e.clip && (e.clip.key === S.key || (!e.clip.key && e.clip.file === S.file.name))));
-  if(d.fencerId) d.tags.forEach(x => { if(complete(x)) keep.push({id:x.id, fencerId:d.fencerId, branchKey:x.branchKey, answer:x.answer, result:x.result,
-    clip:{file:S.file.name, key:S.key, t0:+x.t0.toFixed(2), t1:+x.t1.toFixed(2)}, date:x.date, source:'video-tag'}); });
+  const r = S.tagRec; if(!r) return;
+  const all = readJSON('erl-evidence', []);
+  const keep = (Array.isArray(all) ? all : []).filter(e => !(e && e.clip && (e.clip.key === r.key || (!e.clip.key && e.clip.file === r.file))));
+  if(r.fencerId) r.tags.forEach(x => { if(onCard(x) && x.answer && x.result) keep.push({id:x.id, fencerId:r.fencerId, branchKey:x.branchKey, answer:x.answer, result:x.result,
+    clip:{file:r.file, key:r.key, t0:+x.t0.toFixed(2), t1:+x.t1.toFixed(2)}, date:r.date || x.date, source:'video-tag'}); });
   writeJSON('erl-evidence', keep);
+}
+function storeMeasures(){
+  if(!S.motion) return;   // keep measurements from an earlier analysis
+  S.tagRec.tags.forEach(x => { const m = measure(x); if(!m || m.outside) return;
+    const r2 = v => v == null || isNaN(v) ? null : Math.round(v*100)/100;
+    x.meas = {dist:r2(m.dist), launch: m.launch ? m.launch.who + ' ' + m.launch.kind : '', steps:m.steps, stepLen:r2(m.stepLen), tempo:r2(m.tempo), rt:r2(m.rt), guessed:m.guessed}; });
+}
+function syncBout(){
+  const r = S.tagRec; if(!r) return;
+  const bouts = readJSON('erl-bouts', {}), b = bouts && typeof bouts === 'object' && !Array.isArray(bouts) ? bouts : {};
+  if(!r.tags.length) delete b[r.key];
+  else b[r.key] = {key:r.key, file:r.file, title:r.title || '', date:r.date || '', fencerId:r.fencerId || null, oppName:oppName(), youName:youName(), updated:Date.now(),
+    tags:r.tags.map(x => ({id:x.id, t0:+x.t0.toFixed(2), t1:+x.t1.toFixed(2), branchKey:x.branchKey || '', herOther:x.herOther || '', answer:x.answer || '', result:x.result || '', note:x.note || '', meas:x.meas || null}))};
+  writeJSON('erl-bouts', b);
 }
 
 /* ---- Measurements per exchange ---- */
 function measure(x){
   if(!S.motion || youK() < 0) return null;
-  const d = S.data; if(x.t1 < d.start || x.t0 > d.end) return {outside:true};
+  const d = S.data; if(x.t0 < d.start - 0.05 || x.t1 > d.end + 0.05) return {outside:true};
   const you = youK(), opp = 1 - you, chips = x.foot.slice().sort((a, b) => a.t0 - b.t0);
   const out = {guessed: chips.some(c => !c.ok)};
   const launch = chips.find(c => c.kind === 'lunge' || c.kind === 'fleche');
@@ -863,9 +906,10 @@ function measure(x){
   return out;
 }
 function measHTML(x){
+  if(!S.data) return `<div class="muted" style="font-size:13px">Analyse this part of the video (section 2) for footwork suggestions and measurements.</div>`;
   const m = measure(x);
-  if(!m) return youK() < 0 ? `<div class="muted">Mark which fencer is you in section 2 to measure this exchange.</div>` : '';
-  if(m.outside) return `<div class="muted">This exchange is outside the analysed section, so it cannot be measured.</div>`;
+  if(!m) return `<div class="muted" style="font-size:13px">Mark which fencer is you in section 2 to measure this exchange.</div>`;
+  if(m.outside) return `<div class="muted" style="font-size:13px">Outside the analysed section: no footwork suggestions or measurements.</div>`;
   const kn = c => KINDS[c.kind][0].toLowerCase(), who = c => c.who === 'you' ? 'your' : 'her';
   const rows = [];
   rows.push(`Distance between front feet ${m.launch ? `at ${who(m.launch)} ${kn(m.launch)}` : 'at the start (no lunge or flèche tagged)'}: <span class="v">≈ ${isNaN(m.dist) ? '–' : m.dist.toFixed(2) + ' m'}</span>`);
@@ -876,65 +920,77 @@ function measHTML(x){
 }
 
 /* ---- Rendering ---- */
-function pct(t){ const d = S.data; return clamp((t - d.start)/((d.end - d.start) || 1), 0, 1)*100; }
+function range(){ return S.data && S.tlMode === 'section' ? [S.data.start, S.data.end] : [0, video.duration || 1]; }
+function pct(t){ const [a, b] = range(); return clamp((t - a)/((b - a) || 1), 0, 1)*100; }
 function renderTagging(){
-  const d = S.data; if(!d || $('#tagging').hidden) return;
-  const f = d.fencerId ? fencerById(d.fencerId) : null, you = youK();
-  // lanes: suggestions for each fencer, then exchanges
-  const lane = who => (S.foot || []).filter(e => you >= 0 && whoOf(e.k) === who).map(e => {
-    const conf = d.tags.some(x => x.foot.some(c => c.sid === sugId(e) && c.ok));
-    return `<span class="fw ${conf ? 'ok' : ''}" style="left:${pct(e.t0)}%;width:${Math.max(0, pct(e.t1) - pct(e.t0))}%" title="${conf ? 'Confirmed' : 'Suggested'}: ${KINDS[e.kind][0]} ${fmt(e.t0)}">${KINDS[e.kind][1]}</span>`; }).join('');
+  const r = S.tagRec; if(!r || $('#tagging').hidden) return;
+  const f = r.fencerId ? fencerById(r.fencerId) : null, you = youK(), [ra, rb] = range();
+  $('#scrub').min = ra; $('#scrub').max = rb;
+  document.querySelectorAll('#tlMode button').forEach(b => b.classList.toggle('on', b.dataset.v === S.tlMode));
+  const band = $('#band'); band.hidden = !(S.data && S.tlMode === 'whole');
+  if(!band.hidden){ band.style.left = pct(S.data.start) + '%'; band.style.width = (pct(S.data.end) - pct(S.data.start)) + '%'; }
+  const inRange = (a, b) => b > ra && a < rb, w = (a, b) => `left:${pct(a)}%;width:${Math.max(0, pct(b) - pct(a))}%`;
+  const lane = who => (S.foot || []).filter(e => you >= 0 && whoOf(e.k) === who && inRange(e.t0, e.t1)).map(e => {
+    const conf = r.tags.some(x => x.foot.some(c => c.sid === sugId(e) && c.ok));
+    return `<span class="fw ${conf ? 'ok' : ''}" style="${w(e.t0, e.t1)}" title="${conf ? 'Confirmed' : 'Suggested'}: ${KINDS[e.kind][0]} ${fmt(e.t0)}">${KINDS[e.kind][1]}</span>`; }).join('');
   $('#laneYou').innerHTML = lane('you'); $('#laneOpp').innerHTML = lane('opp');
-  $('#laneEx').innerHTML = d.tags.map((x, i) => `<button type="button" class="xb ${S.selX === x.id ? 'on' : ''}" data-xsel="${x.id}" style="left:${pct(x.t0)}%;width:${Math.max(0, pct(x.t1) - pct(x.t0))}%" aria-label="Exchange ${i+1}, ${fmt(x.t0)} to ${fmt(x.t1)}">${i+1}</button>`).join('');
+  $('#laneEx').innerHTML = r.tags.map((x, i) => inRange(x.t0, x.t1) ? `<button type="button" class="xb ${S.selX === x.id ? 'on' : ''}" data-xsel="${x.id}" style="${w(x.t0, x.t1)}" aria-label="Exchange ${i+1}, ${fmt(x.t0)} to ${fmt(x.t1)}">${i+1}</button>` : '').join('');
   $('#pend').hidden = S.markT == null; if(S.markT != null) $('#pend').style.left = pct(S.markT) + '%';
   $('#mark').textContent = S.markT == null ? 'Mark start' : 'Mark end';
-  $('#mark').disabled = you < 0;
-  $('#markNote').textContent = you < 0 ? 'Mark which fencer is you in section 2 first.' : S.markT == null ? (d.tags.length ? `${d.tags.length} exchange${d.tags.length === 1 ? '' : 's'} tagged. Pause at the start of the next one and mark it.` : 'Pause at the start of an exchange and mark it, then mark its end.') : `Start marked at ${fmt(S.markT)}. Move to where the exchange ends and mark the end.`;
-  // exchange cards
-  const brOpts = x => !f ? `<option value="">Link the opponent card first</option>` : `<option value="">Choose…</option>` + f.branches.map(b => `<option value="${esc(b.key)}" ${x.branchKey === b.key ? 'selected' : ''}>${esc(b.side)}: ${esc(b.label)}</option>`).join('');
+  $('#markNote').textContent = S.markT == null ? (r.tags.length ? `${r.tags.length} exchange${r.tags.length === 1 ? '' : 's'} tagged. Pause at the start of the next one and mark it.` : 'Pause at the start of an exchange and mark it, then mark its end.') : `Start marked at ${fmt(S.markT)}. Move to where the exchange ends and mark the end.`;
+  const sc = r.tags.length ? scoreAfter(r.tags, r.tags.length - 1) : [0, 0];
+  $('#scoreNow').innerHTML = r.tags.length ? `Score from your tags: <b>You ${sc[0]} – ${sc[1]} ${esc(oppName() || 'her')}</b>` : '';
+  const brOpts = x => `<option value="">Choose…</option>` + (f ? f.branches.map(b => `<option value="${esc(b.key)}" ${x.branchKey === b.key ? 'selected' : ''}>${esc(b.side)}: ${esc(b.label)}</option>`).join('') : '') + `<option value="_other" ${x.branchKey === '_other' ? 'selected' : ''}>Not on her card…</option>`;
   const ansOpts = x => `<option value="">Choose…</option>` + ANS.map(([k, l]) => `<option value="${k}" ${x.answer === k ? 'selected' : ''}>${l}</option>`).join('');
-  const chip = (x, c) => `<span class="chip ${c.ok ? 'ok' : ''}" data-chip="${c.id}"><span aria-hidden="true">${c.ok ? '✓' : '?'}</span>
+  const chip = c => `<span class="chip ${c.ok ? 'ok' : ''}" data-chip="${c.id}"><span aria-hidden="true">${c.ok ? '✓' : '?'}</span>
       <select data-cw aria-label="Who"><option value="you" ${c.who === 'you' ? 'selected' : ''}>You</option><option value="opp" ${c.who === 'opp' ? 'selected' : ''}>Her</option></select>
       <select data-ck aria-label="Footwork">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${c.kind === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
       <button type="button" class="mono" style="width:auto;padding:0 6px;border-radius:4px" data-cgo title="Go to this moment">${c.t0.toFixed(2)}</button>
       ${c.ok ? '' : `<button type="button" data-cok aria-label="Confirm" title="Confirm">✓</button>`}<button type="button" data-crm aria-label="Remove" title="Remove">×</button></span>`;
-  $('#exList').innerHTML = d.tags.length ? d.tags.map((x, i) => {
-    const br = f && f.branches.find(b => b.key === x.branchKey), ans = ANS.find(a => a[0] === x.answer), rs = RESULTS.find(r => r[0] === x.result);
-    const missing = [!f && 'link the opponent card', !x.branchKey && 'her action', !x.answer && 'your answer', !x.result && 'the result'].filter(Boolean);
+  $('#exList').innerHTML = r.tags.map((x, i) => {
+    const br = f && f.branches.find(b => b.key === x.branchKey), ans = ANS.find(a => a[0] === x.answer), rs = RESULTS.find(q => q[0] === x.result), s2 = scoreAfter(r.tags, i);
+    const missing = [!x.branchKey && 'her action', !x.answer && 'your answer', !x.result && 'the result'].filter(Boolean);
+    const stat = missing.length ? `Still to set: ${missing.join(', ')}.`
+      : !f ? 'In the bout report. Link the opponent card to add it to her grid.'
+      : x.branchKey === '_other' ? 'In the bout report. Not in her grid: this action is not on her card.'
+      : `<span class="src">Tagged by you</span> In the bout report and her grid: ${esc(f.name)} · ${esc(br ? br.label : '')} · ${esc(ans[1])} · ${rs[1].toLowerCase()}.`;
     const sugN = x.foot.filter(c => !c.ok).length;
     return `<div class="xc ${S.selX === x.id ? 'on' : ''}" data-x="${x.id}">
-      <div class="xh"><b>Exchange ${i+1}</b><span class="meta">${fmt(x.t0)} – ${fmt(x.t1)}</span>
+      <div class="xh"><b>Exchange ${i+1}</b><span class="meta">${fmt(x.t0)} – ${fmt(x.t1)}</span>${x.result ? `<span class="meta">score ${s2[0]}–${s2[1]}</span>` : ''}
         <button class="btn sm" type="button" data-xplay>Play</button><button class="btn o sm" type="button" data-xs="t0">Start here</button><button class="btn o sm" type="button" data-xs="t1">End here</button><button class="btn o sm" type="button" data-xdel>Delete</button></div>
       <div class="xg">
-        <label class="fld">Her action<select data-xf="branchKey" ${f ? '' : 'disabled'}>${brOpts(x)}</select></label>
+        <label class="fld">Her action<select data-xf="branchKey">${brOpts(x)}</select></label>
+        ${x.branchKey === '_other' ? `<label class="fld">What she did<input type="text" data-xt="herOther" value="${esc(x.herOther || '')}" placeholder="e.g. flick to the foot"></label>` : ''}
         <label class="fld">Your answer<select data-xf="answer">${ansOpts(x)}</select></label>
         <div class="fld full">Result<div class="seg segw" role="group" aria-label="Result">${RESULTS.map(([k, l]) => `<button type="button" data-xr="${k}" class="${x.result === k ? 'on' : ''}" aria-pressed="${x.result === k}">${l}</button>`).join('')}</div></div>
+        <label class="fld full">Note<input type="text" data-xt="note" value="${esc(x.note || '')}" placeholder="Optional: what you saw or felt"></label>
       </div>
-      <div class="chips"><span class="lbl">Footwork</span>${x.foot.map(c => chip(x, c)).join('') || '<span class="muted">None found.</span>'}<button class="btn o sm" type="button" data-cadd>+ Add at current time</button></div>
+      ${S.data || x.foot.length ? `<div class="chips"><span class="lbl">Footwork</span>${x.foot.map(chip).join('') || '<span class="muted">None found.</span>'}<button class="btn o sm" type="button" data-cadd>+ Add at current time</button></div>` : ''}
       ${sugN ? `<div class="muted" style="font-size:12px;margin-top:-4px"><span class="src dash">? suggested</span> ${sugN} read from the 3D tracks. Confirm, change or remove each one.</div>` : ''}
       ${measHTML(x)}
-      <div class="xstat">${missing.length ? `Not in the simulator yet: set ${missing.join(', ')}.` : `<span class="src">Tagged by you</span> In the simulator: ${esc(f.name)} · ${esc(br ? br.label : '')} · ${esc(ans[1])} · ${rs[1].toLowerCase()}.`}</div>
-    </div>`; }).join('') : '';
+      <div class="xstat">${stat}</div>
+    </div>`; }).join('');
 }
 
 /* ---- Events ---- */
 function seekTo(t){ pauseVideo(); video.currentTime = t; }
 $('#trk').addEventListener('click', e => {
-  const d = S.data; if(!d) return;
+  const r = S.tagRec; if(!r) return;
   const b = e.target.closest('[data-xsel]');
-  if(b){ const x = d.tags.find(x => x.id === b.dataset.xsel); S.selX = x.id; seekTo(x.t0); renderTagging(); const el = document.querySelector(`.xc[data-x="${x.id}"]`); if(el) el.scrollIntoView({block:'nearest', behavior:'smooth'}); return; }
-  const r = $('#trk').getBoundingClientRect(); seekTo(d.start + clamp((e.clientX - r.left)/r.width, 0, 1)*(d.end - d.start));
+  if(b){ const x = r.tags.find(x => x.id === b.dataset.xsel); S.selX = x.id; seekTo(x.t0); renderTagging(); const el = document.querySelector(`.xc[data-x="${x.id}"]`); if(el) el.scrollIntoView({block:'nearest', behavior:'smooth'}); return; }
+  const [a, z] = range(), rc = $('#trk').getBoundingClientRect(); seekTo(a + clamp((e.clientX - rc.left)/rc.width, 0, 1)*(z - a));
 });
 $('#mark').addEventListener('click', () => {
-  const d = S.data; if(!d) return; const t = clamp(video.currentTime, d.start, d.end);
+  const r = S.tagRec; if(!r) return; const t = clamp(video.currentTime, 0, video.duration || 0);
   if(S.markT == null){ pauseVideo(); S.markT = t; renderTagging(); return; }
   const t0 = Math.min(S.markT, t), t1 = Math.max(S.markT, t);
   if(t1 - t0 < 0.2){ $('#markNote').textContent = 'An exchange needs at least 0.2 s. Move the video to its end, then mark the end.'; return; }
   S.markT = null;
-  const x = {id:uid(), t0, t1, branchKey:'', answer:'', result:'', foot:[], dismissed:[], date:(d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)(new Date())};
-  syncSuggestions(x); d.tags.push(x); d.tags.sort((a, b) => a.t0 - b.t0); S.selX = x.id; tagsChanged();
+  const x = {id:uid(), t0, t1, branchKey:'', herOther:'', answer:'', result:'', note:'', foot:[], dismissed:[], date:localDate(new Date())};
+  syncSuggestions(x); r.tags.push(x); r.tags.sort((a, b) => a.t0 - b.t0); S.selX = x.id; tagsChanged();
 });
-const exOf = el => { const c = el.closest('[data-x]'); return c && S.data.tags.find(x => x.id === c.dataset.x); };
+const exOf = el => { const c = el.closest('[data-x]'); return c && S.tagRec.tags.find(x => x.id === c.dataset.x); };
+$('#exList').addEventListener('input', e => { const t = e.target; if(!t.dataset.xt) return; const x = exOf(t); if(x){ x[t.dataset.xt] = t.value; saveTags(); } });
 $('#exList').addEventListener('change', e => {
   const x = exOf(e.target); if(!x) return; const t = e.target;
   if(t.dataset.xf){ x[t.dataset.xf] = t.value; S.selX = x.id; tagsChanged(); return; }
@@ -943,13 +999,13 @@ $('#exList').addEventListener('change', e => {
   c.ok = true; tagsChanged();   // editing a suggestion makes it yours
 });
 $('#exList').addEventListener('click', e => {
-  const x = exOf(e.target); if(!x) return; const t = e.target.closest('button'); if(!t) return; const d = S.data;
+  const x = exOf(e.target); if(!x) return; const t = e.target.closest('button'); if(!t) return; const r = S.tagRec;
   const ce = t.closest('[data-chip]'), c = ce && x.foot.find(c => c.id === ce.dataset.chip);
   if(t.hasAttribute('data-xplay')){ S.selX = x.id; video.currentTime = x.t0; S.stopAt = x.t1; video.playbackRate = S.speed; video.play().then(() => { S.playing = true; $('#play').textContent = 'Pause'; }).catch(() => {}); renderTagging(); return; }
-  if(t.dataset.xs){ const now = clamp(video.currentTime, d.start, d.end); const nx = {...x, [t.dataset.xs]: now}; if(nx.t1 - nx.t0 < 0.2){ return; } x[t.dataset.xs] = now; syncSuggestions(x); d.tags.sort((a, b) => a.t0 - b.t0); tagsChanged(); return; }
-  if(t.hasAttribute('data-xdel')){ if(!confirm('Delete this exchange and its tags?')) return; d.tags = d.tags.filter(y => y !== x); if(S.selX === x.id) S.selX = null; tagsChanged(); return; }
+  if(t.dataset.xs){ const now = clamp(video.currentTime, 0, video.duration || 0); const nx = {...x, [t.dataset.xs]: now}; if(nx.t1 - nx.t0 < 0.2) return; x[t.dataset.xs] = now; syncSuggestions(x); r.tags.sort((a, b) => a.t0 - b.t0); tagsChanged(); return; }
+  if(t.hasAttribute('data-xdel')){ if(!confirm('Delete this exchange and its tags?')) return; r.tags = r.tags.filter(y => y !== x); if(S.selX === x.id) S.selX = null; tagsChanged(); return; }
   if(t.hasAttribute('data-xr')){ x.result = x.result === t.dataset.xr ? '' : t.dataset.xr; S.selX = x.id; tagsChanged(); return; }
-  if(t.hasAttribute('data-cadd')){ const now = clamp(video.currentTime, d.start, d.end); x.foot.push({id:uid(), who:'opp', kind:'advance', t0:now, t1:now + 0.3, ok:true}); x.foot.sort((a, b) => a.t0 - b.t0); tagsChanged(); return; }
+  if(t.hasAttribute('data-cadd')){ const now = clamp(video.currentTime, 0, video.duration || 0); x.foot.push({id:uid(), who:'opp', kind:'advance', t0:now, t1:now + 0.3, ok:true}); x.foot.sort((a, b) => a.t0 - b.t0); tagsChanged(); return; }
   if(!c) return;
   if(t.hasAttribute('data-cgo')){ seekTo(c.t0); return; }
   if(t.hasAttribute('data-cok')){ c.ok = true; tagsChanged(); return; }
@@ -957,20 +1013,20 @@ $('#exList').addEventListener('click', e => {
 });
 // Opening a clip from the simulator: videolab/index.html#clip=<file>&t=<seconds>
 (() => { const h = new URLSearchParams(location.hash.slice(1)); if(h.get('clip')){ S.pendingClip = {file:h.get('clip'), t:+h.get('t') || 0}; $('#fileInfo').textContent = `Choose ${h.get('clip')} to open this clip at ${fmt(S.pendingClip.t)}. It stays on this device.`; } })();
-window.addEventListener('storage', e => { if(S.data && ['erl-roster','erl-fencers'].includes(e.key)){ renderOppCard(); renderTagging(); } });
+window.addEventListener('storage', e => { if(S.tagRec && ['erl-roster','erl-fencers'].includes(e.key)){ renderOppCard(); renderTagging(); } });
 
 function loop(){
   const t = video.currentTime || 0;
-  if(S.data && S.playing && t >= S.data.end){ pauseVideo(); video.currentTime = S.data.end; }
+  if(S.data && S.tlMode === 'section' && S.playing && t >= S.data.end){ pauseVideo(); video.currentTime = S.data.end; }
   if(S.stopAt != null && (!S.playing || t >= S.stopAt)){ if(S.playing && t >= S.stopAt) pauseVideo(); S.stopAt = null; }
-  if(S.data && !$('#tagging').hidden) $('#ph').style.left = pct(t) + '%';
+  if(S.tagRec && !$('#tagging').hidden) $('#ph').style.left = pct(t) + '%';
   $('#clock').textContent = fmt(t) + (video.duration ? ' / ' + fmt(video.duration) : '');
   if(document.activeElement !== $('#scrub')) $('#scrub').value = t;
   render3D(t); drawOverlay(t);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__lab = {S, setFile, buildScene3D, motion, detectFootwork, measure, syncEvidence};
+window.__lab = {S, setFile, buildScene3D, motion, detectFootwork, measure, syncEvidence, loadTagging, initTagging};
 </script>
 
 </body></html>
