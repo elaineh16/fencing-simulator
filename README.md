@@ -9,7 +9,7 @@ Design document: [docs/design.md](docs/design.md) · Build prompt for Claude: [d
 | Page | What it is |
 | --- | --- |
 | [`index.html`](index.html) | The simulator. Levels menu: Level 0 · Ground (every saved tree), Level 1 · Single actions (fencer cards, response grid, coverage, editable decision tree), Level 2 · Real bout (locked) |
-| [`3d/emersyn.html`](3d/emersyn.html) | 3D sample: three answers to Emersyn's big-step pressure, with scrubbing, slow motion and camera views |
+| [`3d/sample-er.html`](3d/sample-er.html) | 3D sample: three answers to ER's big-step pressure, with scrubbing, slow motion and camera views |
 | [`videolab/index.html`](videolab/index.html) | Video Lab, phase 1: choose a bout video (it stays on your device), track both fencers, replay video and 3D side by side |
 | [`next-stage/bout-trainer.html`](next-stage/bout-trainer.html) | Parked whole-bout trainer for Level 2 |
 | [`arcade.html`](arcade.html) | Parked real-time arcade bout |
