@@ -1,0 +1,9 @@
+# Never commit bout videos or analysis exports
+*.mp4
+*.mov
+*.m4v
+*.webm
+*.mkv
+*.avi
+analysis-*.json
+.DS_Store

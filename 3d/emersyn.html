@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
+<title>Emersyn in 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column, black on white. Scenario picker, the 3D stage with lamps and caption, transport controls, then the beat-by-beat breakdown. */
+:root{
+  --paper:#ffffff; --ink:#000000; --mid:#555555; --hair:#cccccc; --soft:#f2f2f2;
+  --f-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{background:var(--paper);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:20px 48px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.head{border-bottom:1.5px solid var(--ink);padding-bottom:12px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(30px,5vw,42px);line-height:.95;margin:0;text-transform:uppercase}
+.head p{margin:6px 0 0;color:var(--mid);max-width:76ch}
+h2{margin:0 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.scen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:640px){.scen{grid-template-columns:1fr}.cap span:last-child{display:none}}
+.scen button{text-align:left;background:var(--paper);border:1.5px solid var(--ink);border-radius:8px;padding:10px 12px;cursor:pointer;display:grid;gap:2px}
+.scen button:hover{background:var(--soft)}
+.scen button.on{background:var(--ink);color:var(--paper)}
+.scen button.on small{color:#bbbbbb}
+.scen b{font-weight:600}
+.scen small{color:var(--mid);font-size:12.5px}
+
+.stage{position:relative;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden;aspect-ratio:16/9;min-height:300px;max-width:100%;background:#ececec}
+.stage canvas{display:block;width:100%;height:100%}
+.lamps{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}
+.lamp{display:flex;align-items:center;gap:8px;background:var(--paper);border:1.5px solid var(--ink);border-radius:999px;padding:3px 12px 3px 4px;font-size:13px;font-weight:600}
+.lamp i{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);background:var(--paper)}
+.lamp.on{background:var(--ink);color:var(--paper)}
+.lamp.on i{background:var(--paper);border-color:var(--paper)}
+.tag3d{position:absolute;transform:translate(-50%,-100%);font-size:12px;font-weight:600;background:var(--paper);border:1px solid var(--ink);border-radius:4px;padding:0 6px;pointer-events:none;white-space:nowrap}
+.cap{flex-wrap:wrap;position:absolute;left:10px;right:10px;bottom:10px;background:var(--paper);border:1.5px solid var(--ink);border-radius:6px;padding:7px 10px;font-size:14px;pointer-events:none;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.cap span:last-child{font-family:var(--f-mono);font-size:12px;color:var(--mid);white-space:nowrap}
+.err{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:var(--paper)}
+
+.transport{display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.btn{background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:6px;padding:7px 14px;font-weight:600;cursor:pointer;font-size:14px}
+.btn.o{background:var(--paper);color:var(--ink)}
+.btn.o:hover{background:var(--ink);color:var(--paper)}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg button{background:var(--paper);border:0;border-right:1px solid var(--ink);padding:5px 11px;font-size:13px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.lbl{font-size:12px;color:var(--mid)}
+.scrub{position:relative;padding-bottom:46px}
+.scrub input{width:100%;accent-color:#000}
+.mk{position:absolute;top:26px;transform:translateX(-50%);font-size:11px;white-space:nowrap;color:var(--ink);text-align:center;line-height:1.2}
+.mk::before{content:"";display:block;width:1.5px;height:8px;background:var(--ink);margin:0 auto 2px}
+.mk.lo{top:42px}
+.mk.lo::before{height:24px;margin-top:-16px}
+.mk.r{transform:translateX(-100%);text-align:right}
+.mk.r::before{margin:0 0 2px auto}
+.mk.l{transform:none;text-align:left}
+.mk.l::before{margin:0 auto 2px 0}
+.chk{display:flex;align-items:center;gap:6px;font-size:13.5px}
+.time{font-family:var(--f-mono);font-size:13px;min-width:7ch}
+
+.beats{border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px;display:grid;gap:10px}
+.beats ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.beats li{display:grid;grid-template-columns:5ch 1fr;gap:10px;padding:4px 8px;border-radius:5px;font-size:14.5px}
+.beats li time{font-family:var(--f-mono);font-size:12.5px;color:var(--mid);padding-top:2px}
+.beats li.now{background:var(--ink);color:var(--paper)}
+.beats li.now time{color:#bbbbbb}
+.res{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;border-top:1px solid var(--hair);padding-top:10px}
+.res .big{font-family:var(--f-display);font-weight:700;font-size:26px;text-transform:uppercase;line-height:1}
+.pill{border:1px solid var(--ink);border-radius:999px;padding:0 9px;font-size:12.5px}
+.pill.k{background:var(--ink);color:var(--paper)}
+.note{font-size:13px;color:var(--mid);margin:0;max-width:80ch}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <h1>Emersyn in 3D</h1>
+    <p>Sample: Emersyn's big-step pressure with her point on you, and three ways to answer it. Scrub, slow it down and change the camera to see where the timing is won or lost.</p>
+  </header>
+
+  <div class="scen" role="group" aria-label="Scenario" id="scen"></div>
+
+  <div class="stage" id="stage">
+    <canvas id="c" aria-label="3D view of the exchange"></canvas>
+    <div class="lamps"><span class="lamp" id="lampYou"><i></i>You</span><span class="lamp" id="lampEm"><i></i>Emersyn</span></div>
+    <div id="tags"></div>
+    <div class="cap" id="cap"><span id="capText">Loading the 3D scene…</span><span id="gap"></span></div>
+    <div class="err" id="err" hidden><div><b>The 3D scene could not load.</b><br><span class="lbl">This page loads three.js from cdn.jsdelivr.net. Check your connection and reload.</span></div></div>
+  </div>
+
+  <div class="transport">
+    <div class="scrub" id="scrub">
+      <input type="range" id="t" min="0" max="2" step="0.005" value="0" aria-label="Time in the exchange">
+      <div id="marks"></div>
+    </div>
+    <div class="row">
+      <button class="btn" type="button" id="play">Play</button>
+      <button class="btn o" type="button" id="restart">Restart</button>
+      <span class="time" id="clock">0.00 s</span>
+      <span class="lbl">Speed</span>
+      <div class="seg" id="speed"><button type="button" data-v="1">1×</button><button type="button" data-v="0.5" class="on">½×</button><button type="button" data-v="0.25">¼×</button></div>
+      <span class="lbl">Camera</span>
+      <div class="seg" id="cam"><button type="button" data-v="side" class="on">Referee</button><button type="button" data-v="you">Your view</button><button type="button" data-v="top">Overhead</button><button type="button" data-v="free">Free</button></div>
+      <label class="chk"><input type="checkbox" id="pauseTell"> Pause when her front foot lifts</label>
+    </div>
+  </div>
+
+  <section class="beats" aria-labelledby="bh">
+    <h2 id="bh">Beat by beat</h2>
+    <ol id="beats"></ol>
+    <div class="res" id="res"></div>
+    <p class="note">The figures are simplified. Distances are close to a real piste: en garde lines 2 m from the centre, warning zone in the last 2 m. In Free camera, drag to orbit and scroll or pinch to zoom.</p>
+  </section>
+</div>
+
+<script>
+// If the 3D module cannot load (offline, blocked), show a plain message instead of an empty box.
+setTimeout(function(){ if(!window.__3dReady){ var e=document.getElementById('err'); if(e) e.hidden=false; } }, 8000);
+</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+/* ---------------- Fencers ---------------- */
+const BLADE = 0.9;
+const YOU = {key:'you', name:'You', dir:1, s:1.0, kit:0x2a2a2a, mask:0x000000, L:{thigh:.46, shin:.46, torso:.52, ua:.30, fa:.28}};
+const EM  = {key:'em', name:'Emersyn', dir:-1, s:1.07, kit:0xf5f5f5, mask:0x111111, L:{thigh:.49, shin:.49, torso:.556, ua:.33, fa:.31}};
+
+/* ---------------- Tracks (keyframes with smooth easing) ---------------- */
+function ev(track, t){
+  if(t <= track[0][0]) return track[0][1];
+  const last = track[track.length-1]; if(t >= last[0]) return last[1];
+  let i = 0; while(t > track[i+1][0]) i++;
+  const [t0,v0] = track[i], [t1,v1] = track[i+1];
+  const u = (t - t0) / (t1 - t0), e = u*u*(3 - 2*u);
+  return Array.isArray(v0) ? v0.map((a,k) => a + (v1[k]-a)*e) : v0 + (v1 - v0)*e;
+}
+const add = (a,b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+const sub = (a,b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const mul = (a,k) => [a[0]*k, a[1]*k, a[2]*k];
+const len = a => Math.hypot(a[0], a[1], a[2]);
+const norm = a => { const l = len(a) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+const sortT = tr => tr.sort((a,b) => a[0]-b[0]);
+
+function shoulderOf(F, T, t){
+  const hx = ev(T.hx,t), hy = ev(T.hy,t), lean = ev(T.lean,t);
+  return [hx + F.dir*(Math.sin(lean)*F.L.torso + 0.06*F.s), hy + Math.cos(lean)*F.L.torso - 0.05*F.s, F.dir*0.13*F.s];
+}
+function chestOf(F, T, t, side){ // side: 0 centre, >0 toward her/his own left
+  const hx = ev(T.hx,t), hy = ev(T.hy,t);
+  return [hx + F.dir*0.05*F.s, hy + 0.40*F.s, -F.dir*(side||0)];
+}
+// Guard: hand in front of the shoulder, blade pointed at a target (point "on" the opponent).
+function guard(F, T, t, target){
+  const sp = shoulderOf(F,T,t);
+  const hand = add(sp, [F.dir*0.34*F.s, -0.20*F.s, F.dir*0.03]);
+  const bd = norm(sub(target, hand));
+  return {tip: add(hand, mul(bd, BLADE)), bd};
+}
+// Extension: arm and blade in one line to the target.
+function reach(F, T, t, target){ const sp = shoulderOf(F,T,t); return {tip: target, bd: norm(sub(target, sp))}; }
+// Custom: hand offset from the shoulder and a blade direction (parries, beats).
+function custom(F, T, t, handOff, bdv){ const sp = shoulderOf(F,T,t), hand = add(sp, handOff), bd = norm(bdv); return {tip: add(hand, mul(bd, BLADE)), bd}; }
+function bladeKey(T, t, o){ T.tip.push([t, o.tip]); T.bd.push([t, o.bd]); }
+
+function baseTracks(){
+  // Emersyn: two big steps forward (0.55 m each), point on you. You give ground once, then hold.
+  const em = {
+    hx:  [[0,1.6],[0.05,1.6],[0.3,1.3],[0.5,1.15],[0.7,1.15],[0.95,0.88],[1.2,0.7]],
+    hy:  [[0,0.856]],
+    ffx: [[0,1.19],[0.05,1.19],[0.3,0.74],[0.7,0.74],[0.95,0.29]],
+    ffy: [[0,0],[0.05,0],[0.17,0.11],[0.3,0],[0.7,0],[0.82,0.11],[0.95,0]],
+    bfx: [[0,2.01],[0.3,2.01],[0.5,1.56],[0.95,1.56],[1.2,1.11]],
+    lean:[[0,-0.04]], barm:[[0,0]], tip:[], bd:[]
+  };
+  const you = {
+    hx:  [[0,-1.2],[0.1,-1.2],[0.5,-1.42]],
+    hy:  [[0,0.8]],
+    ffx: [[0,-0.82],[0.3,-0.82],[0.5,-1.04]],
+    ffy: [[0,0],[0.3,0],[0.4,0.05],[0.5,0]],
+    bfx: [[0,-1.58],[0.1,-1.58],[0.3,-1.80]],
+    lean:[[0,-0.04]], barm:[[0,0]], tip:[], bd:[]
+  };
+  return {you, em};
+}
+function lunge(T, t0, dur, travel, footTravel){
+  const hx0 = ev(T.hx,t0), ff0 = ev(T.ffx,t0);
+  T.hx.push([t0,hx0],[t0+dur,hx0+travel]);
+  T.hy.push([t0,0.8],[t0+dur,0.64]);
+  T.ffx.push([t0,ff0],[t0+dur,ff0+footTravel]);
+  T.ffy.push([t0,0],[t0+dur*0.4,0.08],[t0+dur,0]);
+  T.lean.push([t0,-0.04],[t0+dur,0.12]);
+  T.barm.push([t0,0],[t0+dur*0.9,1]);
+}
+
+/* ---------------- Scenarios ---------------- */
+const SCEN = {
+  after: {
+    title:'Launch after her foot lands', sub:'What happened in your bout',
+    dur:2.0, touch:{t:1.5, who:'em'},
+    result:'Emersyn scores', src:'From your bout', srcK:true,
+    beats:[
+      [0.00,'She takes a big step in, point on you. You give ground.'],
+      [0.70,'Second big step: her front foot lifts.'],
+      [0.95,'Her front foot lands. She is balanced again.'],
+      [1.00,'You launch your attack to her left.'],
+      [1.16,'Forward parry: she takes your blade.'],
+      [1.30,'Riposte to your chest.'],
+      [1.50,'Touch: Emersyn.']
+    ],
+    marks:[[0.7,'Foot lifts'],[0.95,'Foot lands'],[1.0,'You launch'],[1.5,'Touch']],
+    build(T){
+      const {you, em} = T;
+      lunge(you, 1.0, 0.28, 0.55, 0.75);
+      for(const t of [0,0.3,0.5,0.7,0.95,1.0]) bladeKey(you, t, guard(YOU, you, t, chestOf(EM, em, t)));
+      bladeKey(you, 1.2, reach(YOU, you, 1.2, chestOf(EM, em, 1.2, 0.12)));
+      bladeKey(you, 1.3, {tip:[0.72,1.42,0.55], bd:norm([1,0.25,0.55])});
+      bladeKey(you, 1.6, {tip:[0.66,1.25,0.5], bd:norm([1,0.1,0.45])});
+      for(const t of [0,0.3,0.5,0.7,0.95,1.1]) bladeKey(em, t, guard(EM, em, t, chestOf(YOU, you, t)));
+      bladeKey(em, 1.2, custom(EM, em, 1.2, [-0.30,-0.12,0.24], [-0.7,0.5,0.5]));
+      bladeKey(em, 1.27, custom(EM, em, 1.27, [-0.32,-0.10,0.26], [-0.75,0.42,0.52]));
+      bladeKey(em, 1.5, reach(EM, em, 1.5, chestOf(YOU, you, 1.5)));
+      bladeKey(em, 1.9, reach(EM, em, 1.9, chestOf(YOU, you, 1.9)));
+      em.lean.push([1.27,-0.04],[1.5,0.08]);
+      em.barm.push([1.3,0],[1.5,0.6]);
+    }
+  },
+  lift: {
+    title:'Take her blade as her foot lifts', sub:'The fix to try next time',
+    dur:1.8, touch:{t:1.07, who:'you'},
+    result:'You score', src:"Coach's reading of your notes: to confirm", srcK:false,
+    beats:[
+      [0.00,'She takes a big step in, point on you. You give ground.'],
+      [0.70,'Her front foot lifts: you beat her blade off the line.'],
+      [0.80,'You lunge while she is still on the step.'],
+      [0.95,'Her front foot lands, but her point is out of line.'],
+      [1.07,'Touch: you, before she can parry.'],
+      [1.10,'Her parry arrives too late.']
+    ],
+    marks:[[0.7,'Foot lifts · beat'],[0.95,'Foot lands'],[1.07,'Touch']],
+    build(T){
+      const {you, em} = T;
+      lunge(you, 0.79, 0.28, 0.6, 0.8);
+      for(const t of [0,0.3,0.5,0.68]) bladeKey(you, t, guard(YOU, you, t, chestOf(EM, em, t)));
+      // beat: your blade crosses her foible as her front foot lifts
+      const g = guard(EM, em, 0.72, chestOf(YOU, you, 0.72));
+      const herHand = sub(g.tip, mul(g.bd, BLADE)), P = add(herHand, mul(g.bd, BLADE*0.72));
+      const myHand = add(shoulderOf(YOU, you, 0.74), [0.36, -0.12, -0.04]);
+      const bdB = norm(sub(P, myHand));
+      bladeKey(you, 0.74, {tip: add(myHand, mul(bdB, BLADE)), bd: bdB});
+      bladeKey(you, 0.79, custom(YOU, you, 0.79, [0.38,-0.16,-0.10], [1,0.02,-0.12]));
+      bladeKey(you, 1.07, reach(YOU, you, 1.07, chestOf(EM, em, 1.07)));
+      bladeKey(you, 1.7, reach(YOU, you, 1.7, chestOf(EM, em, 1.7)));
+      for(const t of [0,0.3,0.5,0.7]) bladeKey(em, t, guard(EM, em, t, chestOf(YOU, you, t)));
+      bladeKey(em, 0.741, guard(EM, em, 0.74, chestOf(YOU, you, 0.74)));
+      bladeKey(em, 0.8, custom(EM, em, 0.8, [-0.32,-0.2,-0.12], [-0.7,-0.25,-0.55]));
+      bladeKey(em, 1.02, custom(EM, em, 1.02, [-0.30,-0.18,-0.08], [-0.75,-0.15,-0.45]));
+      bladeKey(em, 1.16, custom(EM, em, 1.16, [-0.30,-0.10,0.22], [-0.7,0.45,0.5]));
+      bladeKey(em, 1.7, custom(EM, em, 1.7, [-0.30,-0.10,0.22], [-0.7,0.45,0.5]));
+    }
+  },
+  prep: {
+    title:'Attack into her step, no blade', sub:'What to avoid',
+    dur:1.7, touch:{t:1.02, who:'both'},
+    result:'Double', src:"Coach's reading of your notes: to confirm", srcK:false,
+    beats:[
+      [0.00,'She takes a big step in, point on you. You give ground.'],
+      [0.72,'Her front foot lifts. You lunge straight, without taking her blade.'],
+      [0.95,'Her front foot lands. Her point is still on you.'],
+      [1.02,'Both arrive: double.']
+    ],
+    marks:[[0.72,'Foot lifts · you launch'],[1.02,'Double']],
+    build(T){
+      const {you, em} = T;
+      lunge(you, 0.74, 0.28, 0.65, 0.85);
+      for(const t of [0,0.3,0.5,0.74]) bladeKey(you, t, guard(YOU, you, t, chestOf(EM, em, t)));
+      bladeKey(you, 1.02, reach(YOU, you, 1.02, chestOf(EM, em, 1.02)));
+      bladeKey(you, 1.6, reach(YOU, you, 1.6, chestOf(EM, em, 1.6)));
+      for(const t of [0,0.3,0.5,0.7,0.8]) bladeKey(em, t, guard(EM, em, t, chestOf(YOU, you, t)));
+      em.lean.push([0.8,-0.04],[1.02,0.1]);
+      bladeKey(em, 1.02, reach(EM, em, 1.02, chestOf(YOU, you, 1.02)));
+      bladeKey(em, 1.6, reach(EM, em, 1.6, chestOf(YOU, you, 1.6)));
+    }
+  }
+};
+function buildScenario(id){
+  const T = baseTracks(); SCEN[id].build(T);
+  for(const F of [T.you, T.em]) for(const k in F) sortT(F[k]);
+  return T;
+}
+
+/* ---------------- Three.js scene ---------------- */
+const canvas = $('#c'), stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xececec);
+const camera = new THREE.PerspectiveCamera(38, 16/9, 0.05, 100);
+const controls = new OrbitControls(camera, canvas); controls.enabled = false; controls.target.set(0,1,0); controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9a9a9a, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(2, 6, 4); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left:-6, right:6, top:4, bottom:-4, near:0.5, far:20});
+scene.add(sun);
+
+const mat = c => new THREE.MeshStandardMaterial({color:c, roughness:0.75, metalness:0});
+// floor, piste, lines
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), mat(0xdedede)); floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
+const piste = new THREE.Mesh(new THREE.BoxGeometry(14, 0.03, 1.6), mat(0xb4b4b4)); piste.position.y = 0.015; piste.receiveShadow = true; scene.add(piste);
+const runoff = new THREE.Mesh(new THREE.BoxGeometry(18, 0.02, 1.6), mat(0xc8c8c8)); runoff.position.y = 0.01; runoff.receiveShadow = true; scene.add(runoff);
+function line(x, w){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.032, 1.6), mat(0xffffff)); m.position.set(x, 0.017, 0); m.receiveShadow = true; scene.add(m); }
+line(0, 0.05); line(-2, 0.04); line(2, 0.04); line(-7, 0.05); line(7, 0.05);
+for(const sgn of [-1,1]){ const w = new THREE.Mesh(new THREE.BoxGeometry(2, 0.031, 1.6), mat(0x9a9a9a)); w.position.set(sgn*6, 0.016, 0); w.receiveShadow = true; scene.add(w); }
+
+function capsule(r, L, m){ const g = new THREE.CapsuleGeometry(r, L, 6, 12); const o = new THREE.Mesh(g, m); o.castShadow = true; scene.add(o); return o; }
+function makeFencer(F){
+  const k = mat(F.kit), dark = mat(F.mask), steel = new THREE.MeshStandardMaterial({color:0x8a8a8a, roughness:0.35, metalness:0.7});
+  const s = F.s, L = F.L;
+  const o = {
+    thighF:capsule(.075*s, L.thigh, k), shinF:capsule(.06*s, L.shin, k), thighB:capsule(.075*s, L.thigh, k), shinB:capsule(.06*s, L.shin, k),
+    torso:capsule(.13*s, L.torso*0.75, k), pelvis:new THREE.Mesh(new THREE.SphereGeometry(.13*s, 16, 12), k),
+    uaW:capsule(.05*s, L.ua, k), faW:capsule(.045*s, L.fa, k), uaB:capsule(.05*s, L.ua, k), faB:capsule(.045*s, L.fa, k),
+    head:new THREE.Mesh(new THREE.SphereGeometry(.115*s, 20, 16), k), mask:new THREE.Mesh(new THREE.SphereGeometry(.112*s, 20, 16), dark),
+    glove:new THREE.Mesh(new THREE.SphereGeometry(.05*s, 12, 10), F.key==='you' ? mat(0xf0f0f0) : mat(0x222222)),
+    blade:new THREE.Mesh(new THREE.CylinderGeometry(.004, .008, BLADE, 8), steel),
+    guard:new THREE.Mesh(new THREE.SphereGeometry(.065, 20, 10, 0, Math.PI*2, 0, Math.PI/2.4), steel),
+    footF:new THREE.Mesh(new THREE.BoxGeometry(.27*s, .07, .1*s), dark), footB:new THREE.Mesh(new THREE.BoxGeometry(.27*s, .07, .1*s), dark)
+  };
+  for(const key of ['pelvis','head','mask','glove','blade','guard','footF','footB']){ o[key].castShadow = true; scene.add(o[key]); }
+  o.guard.material.side = THREE.DoubleSide;
+  return o;
+}
+const meshes = {you: makeFencer(YOU), em: makeFencer(EM)};
+const Y = new THREE.Vector3(0,1,0), tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
+function seg(m, P, Q){
+  const d = sub(Q, P), l = len(d) || 1;
+  m.position.set((P[0]+Q[0])/2, (P[1]+Q[1])/2, (P[2]+Q[2])/2);
+  m.quaternion.setFromUnitVectors(Y, tmpV.set(d[0]/l, d[1]/l, d[2]/l));
+}
+function ik(A, C, L1, L2, pole){
+  const d = sub(C, A); let dist = len(d); const u = norm(d), stretch = dist/(L1+L2);
+  dist = clamp(dist, Math.abs(L1-L2)+1e-3, L1+L2-1e-3);
+  const ca = clamp((L1*L1 + dist*dist - L2*L2)/(2*L1*dist), -1, 1), sa = Math.sqrt(1 - ca*ca);
+  const pu = pole[0]*u[0] + pole[1]*u[1] + pole[2]*u[2];
+  const w = norm(sub(pole, mul(u, pu)));
+  return {B: add(A, add(mul(u, ca*L1), mul(w, sa*L1))), C: add(A, mul(u, dist)), stretch};
+}
+let maxStretch = 0;
+function poseFencer(F, T, t){
+  const o = meshes[F.key], s = F.s, L = F.L, d = F.dir;
+  const hx = ev(T.hx,t), hy = ev(T.hy,t), lean = ev(T.lean,t), barm = ev(T.barm,t);
+  const H = [hx, hy, 0], neck = [hx + d*Math.sin(lean)*L.torso, hy + Math.cos(lean)*L.torso, 0];
+  o.pelvis.position.set(...H); seg(o.torso, H, neck);
+  const head = add(neck, [d*0.03*s, 0.17*s, 0]);
+  o.head.position.set(...head); o.mask.position.set(...add(head, [d*0.03*s, 0, 0]));
+  // legs
+  const hipF = [hx + d*0.04*s, hy, d*0.08*s], hipB = [hx - d*0.04*s, hy, -d*0.08*s];
+  const FF = [ev(T.ffx,t), 0.07 + ev(T.ffy,t), d*0.1*s], BF = [ev(T.bfx,t), 0.07, -d*0.13*s];
+  const kF = ik(hipF, FF, L.thigh, L.shin, [d, 0.25, 0]), kB = ik(hipB, BF, L.thigh, L.shin, [d*0.6, 0.2, -d*0.6]);
+  seg(o.thighF, hipF, kF.B); seg(o.shinF, kF.B, kF.C); seg(o.thighB, hipB, kB.B); seg(o.shinB, kB.B, kB.C);
+  o.footF.position.set(FF[0] + d*0.06*s, 0.035, FF[2]); o.footF.position.y = 0.035 + ev(T.ffy,t); o.footF.rotation.set(0,0,0);
+  o.footB.position.set(BF[0], 0.035, BF[2]); o.footB.rotation.set(0, Math.PI/2, 0);
+  // weapon arm and blade
+  const S = [hx + d*(Math.sin(lean)*L.torso + 0.06*s), hy + Math.cos(lean)*L.torso - 0.05*s, d*0.13*s];
+  const tip = ev(T.tip,t), bd = norm(ev(T.bd,t)), handT = sub(tip, mul(bd, BLADE));
+  const a = ik(S, handT, L.ua, L.fa, [0, -1, d*0.5]); maxStretch = Math.max(maxStretch, a.stretch);
+  seg(o.uaW, S, a.B); seg(o.faW, a.B, a.C);
+  const hand = a.C, realTip = add(hand, mul(bd, BLADE));
+  o.glove.position.set(...hand); seg(o.blade, hand, realTip);
+  o.guard.position.set(...add(hand, mul(bd, 0.03))); o.guard.quaternion.setFromUnitVectors(Y, tmpV.set(-bd[0], -bd[1], -bd[2]));
+  // back arm: raised behind in guard, thrown back on the lunge
+  const SB = [hx + d*(Math.sin(lean)*L.torso - 0.06*s), hy + Math.cos(lean)*L.torso - 0.05*s, -d*0.13*s];
+  const e0 = add(SB, [-d*0.2*s, 0.02, -d*0.04]), h0 = add(e0, [d*0.02, 0.25*s, 0]);
+  const e1 = add(SB, [-d*0.28*s, -0.06, -d*0.02]), h1 = add(SB, [-d*0.55*s, -0.12*s, -d*0.03]);
+  const eB = add(e0, mul(sub(e1, e0), barm)), hB = add(h0, mul(sub(h1, h0), barm));
+  seg(o.uaB, SB, eB); seg(o.faB, eB, hB);
+  return {head, tip: realTip, ff: FF[0], hx};
+}
+
+// touch marker
+const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.014, 8, 32), new THREE.MeshBasicMaterial({color:0x000000, depthTest:false}));
+ring.renderOrder = 10;
+ring.visible = false; scene.add(ring);
+const ring2 = ring.clone(); scene.add(ring2);
+
+/* ---------------- State, camera, UI ---------------- */
+const st = {id:'after', T:null, t:0, playing:false, speed:0.5, cam:'side', pausedTell:false};
+const camGoal = {pos:new THREE.Vector3(0,1.55,5.4), look:new THREE.Vector3(0,1,0)};
+const camLook = new THREE.Vector3(0,1,0);
+function camTarget(info){
+  if(st.cam==='side'){ camGoal.pos.set((info.you.hx + info.em.hx)/2, 1.55, 5.2); camGoal.look.set((info.you.hx + info.em.hx)/2, 0.95, 0); }
+  if(st.cam==='you'){ camGoal.pos.set(info.you.hx - 1.25, 1.72, 0.75); camGoal.look.set(info.em.hx, 1.1, -0.05); }
+  if(st.cam==='top'){ camGoal.pos.set((info.you.hx + info.em.hx)/2, 6.2, 0.6); camGoal.look.set((info.you.hx + info.em.hx)/2, 0, 0); }
+}
+
+function renderScen(){
+  $('#scen').innerHTML = Object.entries(SCEN).map(([id, s]) => `<button type="button" data-id="${id}" class="${id===st.id?'on':''}" aria-pressed="${id===st.id}"><b>${s.title}</b><small>${s.sub}</small></button>`).join('');
+}
+function renderMarks(){
+  const s = SCEN[st.id];
+  $('#t').max = s.dur;
+  $('#marks').innerHTML = s.marks.map(([t, lbl], i) => { const p = t/s.dur*100; const cls = p > 80 ? 'r' : p < 8 ? 'l' : ''; return `<span class="mk ${cls} ${i%2 ? 'lo' : ''}" style="left:${p}%">${lbl}</span>`; }).join('');
+  $('#beats').innerHTML = s.beats.map(([t, txt]) => `<li data-t="${t}"><time>${t.toFixed(2)}</time><span>${txt}</span></li>`).join('');
+  $('#res').innerHTML = `<span class="big">${s.result}</span><span class="pill ${s.srcK?'k':''}">${s.src}</span>`;
+}
+function selectScen(id){
+  st.id = id; st.T = buildScenario(id); st.t = 0; st.playing = false; st.pausedTell = false; maxStretch = 0;
+  renderScen(); renderMarks(); updatePlay();
+}
+function updatePlay(){ $('#play').textContent = st.playing ? 'Pause' : (st.t >= SCEN[st.id].dur - 1e-3 ? 'Replay' : 'Play'); }
+
+const tags = {you: document.createElement('span'), em: document.createElement('span')};
+tags.you.className = tags.em.className = 'tag3d'; tags.you.textContent = 'You'; tags.em.textContent = 'Emersyn';
+$('#tags').append(tags.you, tags.em);
+function placeTag(el, p){
+  tmpV.set(p[0], p[1] + 0.3, p[2]).project(camera);
+  const r = stage.getBoundingClientRect();
+  el.style.left = ((tmpV.x + 1)/2 * r.width) + 'px'; el.style.top = ((1 - tmpV.y)/2 * r.height) + 'px';
+  el.hidden = tmpV.z > 1;
+}
+
+function frame(){
+  const s = SCEN[st.id], t = st.t;
+  const you = poseFencer(YOU, st.T.you, t), em = poseFencer(EM, st.T.em, t);
+  const info = {you, em};
+  // lamps + touch rings
+  const lit = t >= s.touch.t;
+  $('#lampYou').classList.toggle('on', lit && (s.touch.who==='you' || s.touch.who==='both'));
+  $('#lampEm').classList.toggle('on', lit && (s.touch.who==='em' || s.touch.who==='both'));
+  const pulse = lit ? 1 + 0.5*Math.min(1, (t - s.touch.t)/0.15) : 1;
+  ring.visible = lit && (s.touch.who!=='em'); ring2.visible = lit && (s.touch.who!=='you');
+  if(ring.visible){ ring.position.set(...you.tip); ring.scale.setScalar(pulse); ring.lookAt(camera.position); }
+  if(ring2.visible){ ring2.position.set(...em.tip); ring2.scale.setScalar(pulse); ring2.lookAt(camera.position); }
+  // caption, beats, clock, gap
+  let cur = s.beats[0]; for(const b of s.beats) if(t >= b[0] - 1e-6) cur = b;
+  $('#capText').textContent = cur[1];
+  document.querySelectorAll('#beats li').forEach(li => li.classList.toggle('now', +li.dataset.t === cur[0]));
+  $('#gap').textContent = `gap ${(em.ff - you.ff).toFixed(2)} m between front feet`;
+  $('#clock').textContent = t.toFixed(2) + ' s';
+  $('#t').value = t;
+  // camera
+  if(st.cam !== 'free'){ camTarget(info); camera.position.lerp(camGoal.pos, 0.12); camLook.lerp(camGoal.look, 0.12); camera.lookAt(camLook); }
+  else controls.update();
+  renderer.render(scene, camera);
+  placeTag(tags.you, you.head); placeTag(tags.em, em.head);
+}
+
+function resize(){
+  const r = stage.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  if(st.playing){
+    const prev = st.t; st.t = Math.min(SCEN[st.id].dur, st.t + dt*st.speed);
+    if($('#pauseTell').checked && !st.pausedTell && prev < 0.7 && st.t >= 0.7){ st.t = 0.7; st.playing = false; st.pausedTell = true; }
+    if(st.t >= SCEN[st.id].dur){ st.playing = false; }
+    if(!st.playing) updatePlay();
+  }
+  frame();
+  requestAnimationFrame(loop);
+}
+
+/* ---------------- Controls ---------------- */
+$('#scen').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if(b && b.dataset.id !== st.id) selectScen(b.dataset.id); });
+$('#play').addEventListener('click', () => {
+  if(st.t >= SCEN[st.id].dur - 1e-3){ st.t = 0; st.pausedTell = false; }
+  st.playing = !st.playing; updatePlay();
+});
+$('#restart').addEventListener('click', () => { st.t = 0; st.pausedTell = false; st.playing = true; updatePlay(); });
+$('#t').addEventListener('input', e => { st.t = +e.target.value; st.playing = false; st.pausedTell = st.t >= 0.7; updatePlay(); });
+$('#speed').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; st.speed = +b.dataset.v; document.querySelectorAll('#speed button').forEach(x => x.classList.toggle('on', x===b)); });
+$('#cam').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if(!b) return; st.cam = b.dataset.v;
+  document.querySelectorAll('#cam button').forEach(x => x.classList.toggle('on', x===b));
+  controls.enabled = st.cam === 'free'; if(controls.enabled) controls.target.copy(camLook);
+});
+document.addEventListener('keydown', e => {
+  if(e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') return;
+  if(e.code === 'Space'){ e.preventDefault(); $('#play').click(); }
+});
+
+selectScen('after');
+resize();
+camera.position.copy(camGoal.pos); camera.lookAt(camLook);
+window.__3dReady = true; window.__maxStretch = () => maxStretch;
+window.__seek = t => { st.t = t; st.playing = false; frame(); };
+window.__select = id => selectScen(id);
+requestAnimationFrame(loop);
+</script>
+
+</body></html>

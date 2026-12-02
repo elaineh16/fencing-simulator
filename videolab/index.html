@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
+<title>Épée Video Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column, black on white. 1 choose video, 2 set up and analyse, 3 video and 3D side by side with one transport, then notes. */
+:root{
+  --paper:#ffffff; --ink:#000000; --mid:#555555; --hair:#cccccc; --soft:#f2f2f2;
+  --f-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{background:var(--paper);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:20px 48px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.head{border-bottom:1.5px solid var(--ink);padding-bottom:12px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(30px,5vw,42px);line-height:.95;margin:0;text-transform:uppercase}
+.head p{margin:6px 0 0;color:var(--mid);max-width:80ch}
+h2{margin:0 0 10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.card{border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}
+.fld{display:grid;gap:3px;font-size:12.5px;color:var(--mid)}
+.fld input[type=text],.fld input[type=number]{border:1px solid var(--ink);border-radius:5px;padding:6px 8px;background:var(--paper);color:var(--ink);width:9.5em}
+.fld input[type=number]{width:7em;font-family:var(--f-mono)}
+.btn{background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:6px;padding:7px 14px;font-weight:600;cursor:pointer;font-size:14px}
+.btn.o{background:var(--paper);color:var(--ink)}
+.btn.o:hover{background:var(--ink);color:var(--paper)}
+.btn.sm{padding:4px 9px;font-size:12.5px;font-weight:500}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg button{background:var(--paper);border:0;border-right:1px solid var(--ink);padding:5px 11px;font-size:13px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.drop{border:1.5px dashed var(--ink);border-radius:8px;padding:18px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.drop.over{background:var(--soft)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.meta{font-family:var(--f-mono);font-size:13px;color:var(--mid)}
+.muted{color:var(--mid)}
+.prog{display:grid;gap:6px;margin-top:12px}
+.bar{height:10px;border:1px solid var(--ink);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ink)}
+.status{font-size:13.5px}
+.warn{border:1.5px solid var(--ink);border-radius:6px;padding:8px 10px;font-size:13.5px;background:var(--soft)}
+
+.view{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:860px){.view{grid-template-columns:1fr}}
+.pane{position:relative;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden;aspect-ratio:16/9;background:#111111;max-width:100%}
+.pane video,.pane canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pane video{object-fit:contain}
+.pane.three{background:#ececec}
+.plabel{position:absolute;top:8px;left:8px;background:var(--paper);border:1px solid var(--ink);border-radius:4px;padding:0 7px;font-size:12px;font-weight:600;pointer-events:none}
+.empty3d{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:var(--mid);font-size:14px}
+.tag3d{position:absolute;transform:translate(-50%,-100%);font-size:12px;font-weight:600;background:var(--paper);border:1px solid var(--ink);border-radius:4px;padding:0 6px;pointer-events:none;white-space:nowrap}
+.gapro{position:absolute;right:8px;bottom:8px;background:var(--paper);border:1px solid var(--ink);border-radius:4px;padding:1px 7px;font-family:var(--f-mono);font-size:12px;pointer-events:none}
+.transport{display:grid;gap:10px}
+.transport input[type=range]{width:100%;accent-color:#000}
+.time{font-family:var(--f-mono);font-size:13px;min-width:13ch}
+.chk{display:flex;align-items:center;gap:6px;font-size:13.5px}
+.lbl{font-size:12px;color:var(--mid)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 24px;font-size:14px}
+.notes h3{margin:0 0 4px;font-size:14px;font-weight:600}
+.notes ul{margin:0;padding-left:18px;color:var(--mid)}
+[hidden]{display:none!important}
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <h1>Épée Video Lab</h1>
+    <p>Phase 1: turn a bout video into 3D. Your video stays on this device. It is read here in your browser and never uploaded.</p>
+  </header>
+
+  <section class="card" aria-labelledby="s1">
+    <h2 id="s1">1 · Choose a video</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="video/*">
+      <span class="btn">Choose video</span>
+      <span class="muted" id="fileInfo">or drop a video file here. Side-on and steady works best.</span>
+    </label>
+  </section>
+
+  <section class="card" id="setup" hidden aria-labelledby="s2">
+    <h2 id="s2">2 · Set up and analyse</h2>
+    <div class="row">
+      <label class="fld">Fencer on the left<input type="text" id="nameL" value="Left"></label>
+      <label class="fld">Fencer on the right<input type="text" id="nameR" value="Right"></label>
+      <div class="fld">You are<div class="seg" id="youSide"><button type="button" data-v="L" class="on">Left</button><button type="button" data-v="R">Right</button><button type="button" data-v="">Neither</button></div></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label class="fld">Start (s)<input type="number" id="tStart" min="0" step="0.1" value="0"></label>
+      <button class="btn o sm" type="button" id="setStart">Use current time</button>
+      <label class="fld">End (s)<input type="number" id="tEnd" min="0" step="0.1" value="15"></label>
+      <button class="btn o sm" type="button" id="setEnd">Use current time</button>
+      <div class="fld">Detail<div class="seg" id="stride"><button type="button" data-v="1" class="on">Most detail</button><button type="button" data-v="2">Faster</button></div></div>
+      <button class="btn" type="button" id="analyse">Analyse this section</button>
+    </div>
+    <p class="muted" style="margin:10px 0 0;font-size:13px" id="hint">Tip: analyse one exchange or a short run of touches (10 to 30 seconds) at a time. Use the video below to find the start and end. The video plays slowly while it is analysed, so a 20-second section takes a few minutes on a laptop.</p>
+    <div class="row" id="savedRow" hidden style="margin-top:10px"><span class="status" id="savedText"></span><button class="btn o sm" type="button" id="loadSaved">Load saved analysis</button></div>
+    <div class="prog" id="prog" hidden>
+      <div class="bar"><i id="barI"></i></div>
+      <div class="row" style="align-items:center"><span class="status" id="progText">Loading the tracking engine…</span><button class="btn o sm" type="button" id="cancel">Cancel</button></div>
+    </div>
+    <div class="warn" id="err" hidden></div>
+  </section>
+
+  <section class="card" id="viewer" hidden aria-labelledby="s3">
+    <h2 id="s3">3 · Video and 3D</h2>
+    <div class="view">
+      <div class="pane" id="vpane"><video id="video" playsinline muted preload="auto"></video><canvas id="overlay" aria-hidden="true"></canvas><span class="plabel">Video</span></div>
+      <div class="pane three" id="tpane"><canvas id="c3" aria-label="3D replay of the tracked fencers"></canvas><span class="plabel">3D</span><div id="tags"></div><span class="gapro" id="gapro" hidden></span>
+        <div class="empty3d" id="empty3d">Analyse a section to see both fencers in 3D here.</div></div>
+    </div>
+    <div class="transport" style="margin-top:12px">
+      <input type="range" id="scrub" min="0" max="1" step="0.001" value="0" aria-label="Time">
+      <div class="row" style="align-items:center">
+        <button class="btn" type="button" id="play">Play</button>
+        <span class="time" id="clock">0.00 s</span>
+        <span class="lbl">Speed</span>
+        <div class="seg" id="speed"><button type="button" data-v="1">1×</button><button type="button" data-v="0.5" class="on">½×</button><button type="button" data-v="0.25">¼×</button></div>
+        <span class="lbl">Camera</span>
+        <div class="seg" id="cam"><button type="button" data-v="side" class="on">Referee</button><button type="button" data-v="you">Your view</button><button type="button" data-v="top">Overhead</button><button type="button" data-v="free">Free</button></div>
+        <label class="chk"><input type="checkbox" id="skel" checked> Skeletons on video</label>
+        <button class="btn o sm" type="button" id="swap" disabled>Swap left and right</button>
+      </div>
+      <p class="muted" style="margin:0;font-size:13px" id="rangeNote"></p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="s4">
+    <h2 id="s4">What is measured and what is estimated</h2>
+    <div class="notes">
+      <div><h3>Tracked from the video</h3><ul><li>Both fencers' bodies: 33 points each, every frame, in metres</li><li>Footwork, lunges, arm extension and timing</li><li>The distance between you, scaled from your body size</li></ul></div>
+      <div><h3>Estimated</h3><ul><li>The blade: drawn from your wrist and hand direction. No ready-made tracker sees the blade itself.</li><li>Where you are on the piste: shown relative to each other. A moving camera hides the end lines.</li></ul></div>
+      <div><h3>For best results</h3><ul><li>Side-on, from the centre line, on a tripod</li><li>Both fencers fully in frame</li><li>60 fps or slow-motion if your phone has it</li><li>A laptop analyses much faster than a phone</li></ul></div>
+    </div>
+  </section>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const fmt = t => (Math.round(t*100)/100).toFixed(2) + ' s';
+const video = $('#video');
+const NP = 33, NV = NP*3;
+// BlazePose landmark indices
+const LM = {nose:0, earL:7, earR:8, shL:11, shR:12, elL:13, elR:14, wrL:15, wrR:16, piL:17, piR:18, inL:19, inR:20, hipL:23, hipR:24, knL:25, knR:26, anL:27, anR:28, heL:29, heR:30, ftL:31, ftR:32};
+const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32]];
+
+const S = {file:null, key:'', fps:30, data:null, scene:null, playing:false, speed:0.5, cam:'side', youSide:'L', stride:1, cancel:false, landmarker:null, swapped:false};
+
+/* ---------------- 1. File ---------------- */
+function setFile(f){
+  if(!f) return;
+  if(!f.type.startsWith('video/') && !/\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name)){ $('#fileInfo').textContent = 'That file is not a video. Choose an MP4, MOV or WebM file.'; return; }
+  S.file = f; S.key = f.name + '|' + f.size; S.data = null;
+  if(video.src) URL.revokeObjectURL(video.src);
+  video.src = URL.createObjectURL(f);
+  const m = f.name.replace(/\.[^.]+$/, '').split(/[_\s-]+vs[_\s-]+/i);
+  if(m.length === 2){ $('#nameL').value = m[0].trim(); $('#nameR').value = m[1].trim(); }
+  $('#fileInfo').textContent = `${f.name} · ${(f.size/1048576).toFixed(0)} MB · reading…`;
+  $('#setup').hidden = false; $('#viewer').hidden = false; $('#empty3d').hidden = false; $('#gapro').hidden = true; $('#swap').disabled = true;
+  clearScene3D(); checkSaved();
+}
+video.addEventListener('loadedmetadata', () => {
+  $('#fileInfo').textContent = `${S.file.name} · ${(S.file.size/1048576).toFixed(0)} MB · ${video.videoWidth}×${video.videoHeight} · ${fmt(video.duration)}`;
+  $('#tEnd').value = Math.min(15, Math.floor(video.duration*10)/10);
+  $('#scrub').max = video.duration; resizeOverlay();
+});
+video.addEventListener('error', () => { $('#fileInfo').textContent = 'This browser cannot play that video format. Try an MP4 (H.264) file.'; });
+$('#file').addEventListener('change', e => setFile(e.target.files[0]));
+const drop = $('#drop');
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => setFile(e.dataTransfer.files[0]));
+
+/* ---------------- Saved analyses (this browser only) ---------------- */
+function idb(){ return new Promise((res, rej) => { try{ const r = indexedDB.open('epee-video-lab', 1); r.onupgradeneeded = () => r.result.createObjectStore('runs'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }catch(e){ rej(e); } }); }
+async function saveRun(d){ try{ const db = await idb(); db.transaction('runs','readwrite').objectStore('runs').put(d, S.key); }catch(e){} }
+async function getRun(){ try{ const db = await idb(); return await new Promise(res => { const r = db.transaction('runs').objectStore('runs').get(S.key); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); }catch(e){ return null; } }
+async function checkSaved(){
+  const d = await getRun(); $('#savedRow').hidden = !d;
+  if(d) $('#savedText').textContent = `A saved analysis of this video exists (${fmt(d.start)} to ${fmt(d.end)}).`;
+}
+$('#loadSaved').addEventListener('click', async () => { const d = await getRun(); if(d){ applyNames(d); S.data = d; buildScene3D(); } });
+function applyNames(d){ $('#nameL').value = d.nameL; $('#nameR').value = d.nameR; S.youSide = d.youSide; document.querySelectorAll('#youSide button').forEach(b => b.classList.toggle('on', b.dataset.v === S.youSide)); }
+
+/* ---------------- 2. Setup controls ---------------- */
+$('#youSide').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; S.youSide = b.dataset.v; document.querySelectorAll('#youSide button').forEach(x => x.classList.toggle('on', x===b)); if(S.data){ S.data.youSide = S.youSide; buildScene3D(); } });
+$('#stride').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; S.stride = +b.dataset.v; document.querySelectorAll('#stride button').forEach(x => x.classList.toggle('on', x===b)); });
+$('#setStart').addEventListener('click', () => $('#tStart').value = video.currentTime.toFixed(1));
+$('#setEnd').addEventListener('click', () => $('#tEnd').value = video.currentTime.toFixed(1));
+['#nameL','#nameR'].forEach(id => $(id).addEventListener('input', () => { if(S.data){ S.data.nameL = $('#nameL').value; S.data.nameR = $('#nameR').value; updateTags(); } }));
+
+function showErr(msg){ const e = $('#err'); e.textContent = msg; e.hidden = !msg; }
+
+/* ---------------- Tracking engine ---------------- */
+async function ensureLandmarker(){
+  if(S.landmarker) return S.landmarker;
+  $('#progText').textContent = 'Loading the tracking engine (about 19 MB, once per visit)…';
+  const { FilesetResolver, PoseLandmarker } = await import('./mp/vision_bundle.mjs');
+  const fileset = await FilesetResolver.forVisionTasks(new URL('./mp', location.href).href.replace(/\/$/, ''));
+  // the pose model (Google's pose_landmarker_full, about 9 MB) ships next to this page
+  if(!S.modelBytes){ const r = await fetch(new URL('./mp/pose_model.wasm', location.href).href); if(!r.ok) throw new Error('The pose model could not be loaded.'); S.modelBytes = new Uint8Array(await r.arrayBuffer()); }
+  const opts = d => ({ baseOptions:{ modelAssetBuffer: S.modelBytes, delegate:d }, runningMode:'VIDEO', numPoses:2,
+    minPoseDetectionConfidence:0.4, minPosePresenceConfidence:0.4, minTrackingConfidence:0.4 });
+  const make = async () => { try{ return await PoseLandmarker.createFromOptions(fileset, opts('GPU')); } catch(e){ return await PoseLandmarker.createFromOptions(fileset, opts('CPU')); } };
+  S.landmarker = [await make(), await make()];   // one tracker per fencer, each looking at its own crop
+  return S.landmarker;
+}
+
+/* ---------------- Following each fencer with its own crop ---------------- */
+// The pose model misses a smaller, farther fencer when it looks at the whole frame,
+// so each fencer gets a crop window that follows them from frame to frame.
+const cropCanvases = [document.createElement('canvas'), document.createElement('canvas')];
+function defaultCrop(k, W, H){ const w = Math.round(W*0.56); return {x: k === 0 ? 0 : W - w, y:0, w, h:H}; }
+function cropAround(box, W, H){
+  // box: full-frame pixel bbox of the fencer
+  const bh = box.y1 - box.y0, cx = (box.x0 + box.x1)/2, cy = (box.y0 + box.y1)/2;
+  let w = Math.max(bh*2.3, W*0.3), h = Math.max(bh*1.7, H*0.45);
+  w = Math.min(w, W); h = Math.min(h, H);
+  let x = clamp(cx - w/2, 0, W - w), y = clamp(cy - h/2, 0, H - h);
+  return {x:Math.round(x), y:Math.round(y), w:Math.round(w), h:Math.round(h)};
+}
+function detectInCrop(k, lmk, crop, ts, W, H, expect, href){
+  const c = cropCanvases[k];
+  if(c.width !== crop.w || c.height !== crop.h){ c.width = crop.w; c.height = crop.h; }
+  c.getContext('2d').drawImage(video, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+  let res; try{ res = lmk.detectForVideo(c, ts); }catch(e){ return null; }
+  let best = null;
+  (res.landmarks || []).forEach((lm, i) => {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, n = 0;
+    const full = lm.map(p => { const fx = (crop.x + p.x*crop.w)/W, fy = (crop.y + p.y*crop.h)/H; if(p.visibility > 0.3){ n++; x0 = Math.min(x0, fx*W); x1 = Math.max(x1, fx*W); y0 = Math.min(y0, fy*H); y1 = Math.max(y1, fy*H); } return [fx, fy, p.visibility]; });
+    const h = (y1 - y0)/H;
+    if(n < 10 || h < 0.14) return;
+    if(href && h < href*0.7) return;              // much smaller than this fencer: someone in the background
+    const cx = (full[23][0] + full[24][0])/2, cy = (full[23][1] + full[24][1])/2;
+    const score = 3*h - (expect ? 2*Math.hypot(cx - expect.cx, (cy - expect.cy)*0.6) : 0) - (href ? Math.abs(h - href)/href : 0);
+    if(!best || score > best.score) best = {score, h, cx, cy, box:{x0, x1, y0, y1}, lm: full, wl: res.worldLandmarks[i].map(p => [p.x, p.y, p.z])};
+  });
+  return best;
+}
+
+/* ---------------- Analysis ---------------- */
+const once = (el, ev) => new Promise(r => el.addEventListener(ev, r, {once:true}));
+$('#cancel').addEventListener('click', () => { S.cancel = true; });
+$('#analyse').addEventListener('click', analyse);
+async function analyse(){
+  showErr('');
+  const start = clamp(+$('#tStart').value || 0, 0, video.duration), end = clamp(+$('#tEnd').value || 0, 0, video.duration);
+  if(!(end > start + 0.5)){ showErr('Set an end time at least half a second after the start.'); return; }
+  S.cancel = false; $('#prog').hidden = false; $('#analyse').disabled = true; $('#barI').style.width = '0%';
+  let lmk;
+  try{ lmk = await ensureLandmarker(); }
+  catch(e){ $('#prog').hidden = true; $('#analyse').disabled = false; showErr('The tracking engine could not start in this browser. ' + (e && e.message ? e.message : '')); return; }
+  pauseVideo();
+  video.currentTime = start; await once(video, 'seeked');
+  const W = video.videoWidth, H = video.videoHeight;
+  const frames = [];            // {t, s:[slot|null, slot|null]}
+  let prev = [null, null], lastTs = -1, count = 0, detMs = 120, t0 = performance.now(), lastMt = -1;
+  $('#progText').textContent = 'Tracking both fencers…';
+  const finish = (why) => {
+    video.pause(); video.playbackRate = 1;
+    $('#analyse').disabled = false;
+    if(why === 'cancel'){ $('#prog').hidden = true; return; }
+    if(frames.filter(f => f.s[0] && f.s[1]).length < 5){ $('#prog').hidden = true; showErr('Both fencers were found in too few frames. Try a section where both are fully in view.'); return; }
+    $('#progText').textContent = 'Building the 3D replay…';
+    setTimeout(() => {
+      S.data = pack(frames, start, end, W, H);
+      saveRun(S.data); checkSaved();
+      $('#prog').hidden = true; buildScene3D();
+      video.currentTime = start;
+    }, 30);
+  };
+  const crops = [defaultCrop(0, W, H), defaultCrop(1, W, H)], lost = [0, 0], href = [0, 0];
+  const handle = (mt) => {
+    count++;
+    if(count % S.stride === 0 && mt > lastMt){
+      lastMt = mt;
+      const ts = Math.max(lastTs + 1, Math.round(mt*1000)); lastTs = ts;
+      const s0 = performance.now();
+      const found = [0,1].map(k => detectInCrop(k, lmk[k], crops[k], ts, W, H, prev[k], href[k]));
+      // never let both windows lock onto the same fencer
+      if(found[0] && found[1] && Math.abs(found[0].cx - found[1].cx) < 0.03 && Math.abs(found[0].cy - found[1].cy) < 0.05){
+        const d0 = prev[0] ? Math.abs(found[0].cx - prev[0].cx) : 1, d1 = prev[1] ? Math.abs(found[1].cx - prev[1].cx) : 1;
+        found[d0 > d1 ? 0 : 1] = null;
+      }
+      for(let k = 0; k < 2; k++){
+        const reach = 0.15 + 0.02*Math.min(lost[k], 15);
+        if(found[k] && (!prev[k] || Math.hypot(found[k].cx - prev[k].cx, found[k].cy - prev[k].cy) < reach)){
+          prev[k] = {cx:found[k].cx, cy:found[k].cy}; crops[k] = cropAround(found[k].box, W, H); lost[k] = 0;
+          href[k] = href[k] ? href[k]*0.9 + found[k].h*0.1 : found[k].h;
+        } else { found[k] = null; if(++lost[k] > 8) crops[k] = defaultCrop(k, W, H); }
+      }
+      detMs = detMs*0.85 + (performance.now() - s0)*0.15;
+      frames.push({t:mt, s: found.map(c => c ? {lm:c.lm, wl:c.wl} : null)});
+      const p = (mt - start)/(end - start), el = (performance.now() - t0)/1000, eta = p > 0.02 ? el*(1-p)/p : 0;
+      $('#barI').style.width = (p*100).toFixed(1) + '%';
+      $('#progText').textContent = `Tracking both fencers: ${Math.round(p*100)}%` + (eta ? ` · about ${eta > 90 ? Math.round(eta/60) + ' min' : Math.round(eta) + ' s'} left` : '');
+    }
+  };
+  if('requestVideoFrameCallback' in HTMLVideoElement.prototype){
+    await new Promise(resolve => {
+      const cb = (now, meta) => {
+        if(S.cancel){ resolve(); finish('cancel'); return; }
+        const mt = meta.mediaTime;
+        if(mt >= end || video.ended){ resolve(); finish('done'); return; }
+        handle(mt);
+        // keep the video slow enough that every frame gets analysed
+        video.playbackRate = clamp((1000*S.stride/S.fps)/(detMs*1.35), 0.07, 1);
+        video.requestVideoFrameCallback(cb);
+      };
+      video.requestVideoFrameCallback(cb);
+      video.playbackRate = 0.25; video.play().catch(() => { resolve(); showErr('The video could not be played for analysis.'); finish('cancel'); });
+    });
+  } else {
+    // fallback: step through by seeking
+    for(let t = start; t < end; t += S.stride/S.fps){
+      if(S.cancel){ finish('cancel'); return; }
+      video.currentTime = t; await once(video, 'seeked'); handle(t);
+    }
+    finish('done');
+  }
+}
+
+/* ---------------- Turn tracked frames into a 3D replay ---------------- */
+function pack(frames, start, end, W, H){
+  const n = frames.length, times = new Float64Array(n);
+  const slots = [0,1].map(() => ({present:new Uint8Array(n), img:new Float32Array(n*NV), wl:new Float32Array(n*NV)}));
+  frames.forEach((f, i) => { times[i] = f.t; f.s.forEach((s, k) => { if(!s) return; slots[k].present[i] = 1;
+    for(let j = 0; j < NP; j++){ slots[k].img.set(s.lm[j], i*NV + j*3); slots[k].wl.set(s.wl[j], i*NV + j*3); } }); });
+  return {v:1, start, end, W, H, times, slots, nameL:$('#nameL').value, nameR:$('#nameR').value, youSide:S.youSide};
+}
+function fillAndSmooth(arr, present, n, maxGap, sigma){
+  const out = new Float32Array(arr), ok = new Uint8Array(present);
+  // fill short gaps by linear interpolation
+  let i = 0;
+  while(i < n){
+    if(ok[i]){ i++; continue; }
+    let j = i; while(j < n && !ok[j]) j++;
+    const a = i - 1, b = j;
+    if(a >= 0 && b < n && (b - a - 1) <= maxGap){
+      for(let k = i; k < j; k++){ const u = (k - a)/(b - a); for(let c = 0; c < NV; c++) out[k*NV+c] = arr[a*NV+c]*(1-u) + arr[b*NV+c]*u; ok[k] = 1; }
+    }
+    i = j;
+  }
+  // gaussian smoothing over time, only across valid frames
+  const r = Math.ceil(sigma*2.5), w = []; for(let k = -r; k <= r; k++) w.push(Math.exp(-(k*k)/(2*sigma*sigma)));
+  const sm = new Float32Array(out.length);
+  for(let f = 0; f < n; f++){
+    if(!ok[f]) continue;
+    for(let c = 0; c < NV; c++){
+      let s = 0, ws = 0;
+      for(let k = -r; k <= r; k++){ const g = f + k; if(g < 0 || g >= n || !ok[g]) continue; s += out[g*NV+c]*w[k+r]; ws += w[k+r]; }
+      sm[f*NV+c] = s/ws;
+    }
+  }
+  return {v:sm, ok};
+}
+function derive(d){
+  const n = d.times.length, W = d.W, H = d.H;
+  const sl = (S.swapped ? [d.slots[1], d.slots[0]] : d.slots).map(s => {
+    const img = fillAndSmooth(s.img, s.present, n, 12, 1.2), wl = fillAndSmooth(s.wl, s.present, n, 12, 1.2);
+    return {img:img.v, wl:wl.v, ok:img.ok};
+  });
+  // camera frame from MediaPipe world (x right, y down, z away) to y-up (x, -y, -z)
+  const P = (s, f, j) => { const o = f*NV + j*3; return [s.wl[o], -s.wl[o+1], -s.wl[o+2]]; };
+  // piste direction: feet lie along the piste. Each fencer is seen from a slightly different
+  // angle, so each one is aligned on their own ankle-to-ankle line (axial average over frames).
+  const rot = (p, a) => [p[0]*Math.cos(a) + p[2]*Math.sin(a), p[1], -p[0]*Math.sin(a) + p[2]*Math.cos(a)];
+  const phis = sl.map((s, k) => {
+    let C = 0, Sn = 0;
+    for(let f = 0; f < n; f++){ if(!s.ok[f]) continue; const a = P(s,f,LM.anL), b = P(s,f,LM.anR); const vx = b[0]-a[0], vz = b[2]-a[2]; if(vx*vx + vz*vz < 0.01) continue; const ang = Math.atan2(vz, vx); C += Math.cos(2*ang); Sn += Math.sin(2*ang); }
+    let phi = Math.atan2(Sn, C)/2;
+    // facing: left fencer's nose toward +x, right fencer's toward -x
+    let face = 0;
+    for(let f = 0; f < n; f++){ if(!s.ok[f]) continue; const nz = rot(P(s,f,LM.nose), phi), e1 = rot(P(s,f,LM.earL), phi), e2 = rot(P(s,f,LM.earR), phi); face += nz[0] - (e1[0]+e2[0])/2; }
+    if((k === 0 ? face : -face) < 0) phi += Math.PI;
+    return phi;
+  });
+  const proj = Math.max(0.45, (Math.abs(Math.cos(phis[0])) + Math.abs(Math.cos(phis[1])))/2);
+  // pixels per metre from leg length, both fencers, smoothed over time
+  const ppm = new Float32Array(n), gap = new Float32Array(n);
+  const px = (s, f, j) => { const o = f*NV + j*3; return [s.img[o]*W, s.img[o+1]*H]; };
+  const dist2 = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1]), dist3 = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
+  for(let f = 0; f < n; f++){
+    let sp = 0, sw = 0;
+    for(const s of sl){ if(!s.ok[f]) continue;
+      for(const [h,k,a] of [[LM.hipL,LM.knL,LM.anL],[LM.hipR,LM.knR,LM.anR]]){ sp += dist2(px(s,f,h),px(s,f,k)) + dist2(px(s,f,k),px(s,f,a)); sw += dist3(P(s,f,h),P(s,f,k)) + dist3(P(s,f,k),P(s,f,a)); } }
+    ppm[f] = sw > 0 ? sp/sw : 0;
+  }
+  const ppmS = smooth1(ppm, 6);
+  for(let f = 0; f < n; f++){
+    if(!(sl[0].ok[f] && sl[1].ok[f]) || !ppmS[f]){ gap[f] = NaN; continue; }
+    const hl = px(sl[0],f,LM.hipL), hr = px(sl[0],f,LM.hipR), gl = px(sl[1],f,LM.hipL), gr = px(sl[1],f,LM.hipR);
+    const a = [(hl[0]+hr[0])/2, (hl[1]+hr[1])/2], b = [(gl[0]+gr[0])/2, (gl[1]+gr[1])/2];
+    gap[f] = dist2(a, b)/ppmS[f]/proj;
+  }
+  const gapS = smooth1(fillNaN(gap), 3);
+  // final joint positions on the piste
+  const pos = sl.map(() => new Float32Array(n*NV));
+  sl.forEach((s, k) => {
+    const ground = new Float32Array(n);
+    const phi = phis[k];
+    for(let f = 0; f < n; f++){ if(!s.ok[f]) continue; let m = 9; for(const j of [27,28,29,30,31,32]) m = Math.min(m, rot(P(s,f,j), phi)[1]); ground[f] = m; }
+    const gS = smooth1(ground, 4);
+    for(let f = 0; f < n; f++){
+      if(!s.ok[f]) continue;
+      const rootX = (k === 0 ? -1 : 1) * gapS[f]/2;
+      for(let j = 0; j < NP; j++){ const q = rot(P(s,f,j), phi); pos[k].set([q[0] + rootX, q[1] - gS[f] + 0.02, q[2]], f*NV + j*3); }
+    }
+  });
+  // weapon arm: the wrist that is further toward the opponent on average
+  const weapon = sl.map((s, k) => { const dir = k === 0 ? 1 : -1; let l = 0, r = 0; for(let f = 0; f < n; f++){ if(!s.ok[f]) continue; l += dir*pos[k][f*NV + LM.wrL*3]; r += dir*pos[k][f*NV + LM.wrR*3]; } return r >= l ? 'R' : 'L'; });
+  return {n, times:d.times, ok:sl.map(s => s.ok), img:sl.map(s => s.img), pos, gap:gapS, weapon};
+}
+function smooth1(a, sigma){ const n = a.length, r = Math.ceil(sigma*2.5), o = new Float32Array(n); for(let i = 0; i < n; i++){ let s = 0, w = 0; for(let k = -r; k <= r; k++){ const j = i + k; if(j < 0 || j >= n || !a[j] || isNaN(a[j])) continue; const g = Math.exp(-(k*k)/(2*sigma*sigma)); s += a[j]*g; w += g; } o[i] = w ? s/w : a[i]; } return o; }
+function fillNaN(a){ const o = Float32Array.from(a); let last = NaN; for(let i = 0; i < o.length; i++){ if(isNaN(o[i])) o[i] = last; else last = o[i]; } let nx = NaN; for(let i = o.length - 1; i >= 0; i--){ if(isNaN(o[i])) o[i] = nx; else nx = o[i]; } return o; }
+
+/* ---------------- 3D scene ---------------- */
+const c3 = $('#c3'), tpane = $('#tpane');
+let renderer = null, scene, camera, controls, figs = [], camLook = new THREE.Vector3(0,1,0);
+const camGoal = {pos:new THREE.Vector3(0,1.5,5), look:new THREE.Vector3(0,1,0)};
+function initThree(){
+  if(renderer) return;
+  renderer = new THREE.WebGLRenderer({canvas:c3, antialias:true});
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.shadowMap.enabled = true;
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0xececec);
+  camera = new THREE.PerspectiveCamera(38, 16/9, 0.05, 100);
+  controls = new OrbitControls(camera, c3); controls.enabled = false; controls.enableDamping = true;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a9a9a, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(2,6,4); sun.castShadow = true; sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera, {left:-6, right:6, top:4, bottom:-4, near:0.5, far:20}); scene.add(sun);
+  const mat = c => new THREE.MeshStandardMaterial({color:c, roughness:0.75});
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40,20), mat(0xdedede)); floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
+  const piste = new THREE.Mesh(new THREE.BoxGeometry(14, 0.03, 1.6), mat(0xb4b4b4)); piste.position.y = 0.015; piste.receiveShadow = true; scene.add(piste);
+  for(let x = -6; x <= 6; x++){ const t = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.032, 0.25), mat(0x8a8a8a)); t.position.set(x, 0.017, 0.68); scene.add(t); }
+  new ResizeObserver(resize3).observe(tpane); resize3();
+}
+function resize3(){ if(!renderer) return; const r = tpane.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width/r.height; camera.updateProjectionMatrix(); }
+function makeFig(dark){
+  const kit = new THREE.MeshStandardMaterial({color: dark ? 0x2a2a2a : 0xf5f5f5, roughness:0.75});
+  const mask = new THREE.MeshStandardMaterial({color: dark ? 0x000000 : 0x111111, roughness:0.6});
+  const steel = new THREE.MeshStandardMaterial({color:0x8a8a8a, roughness:0.35, metalness:0.7});
+  const cyl = (r, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 10), m); o.castShadow = true; scene.add(o); return o; };
+  const sph = (r, m) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), m); o.castShadow = true; scene.add(o); return o; };
+  const fig = {bones: BONES.map(([a,b]) => cyl(a===11&&b===12 || a===23&&b===24 ? 0.06 : 0.045, kit)), torso: cyl(0.13, kit),
+    joints: [11,12,13,14,23,24,25,26,27,28].map(() => sph(0.055, kit)), head: sph(0.115, kit), mask: sph(0.11, mask),
+    glove: sph(0.05, dark ? new THREE.MeshStandardMaterial({color:0xf0f0f0}) : new THREE.MeshStandardMaterial({color:0x222222})),
+    blade: new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.008, 1, 8), steel), guard: new THREE.Mesh(new THREE.SphereGeometry(0.065, 18, 8, 0, Math.PI*2, 0, Math.PI/2.4), steel)};
+  fig.guard.material.side = THREE.DoubleSide; scene.add(fig.blade, fig.guard); fig.blade.castShadow = true;
+  return fig;
+}
+function clearScene3D(){ if(!scene) return; for(const f of figs) for(const k in f){ const v = f[k]; (Array.isArray(v) ? v : [v]).forEach(m => scene.remove(m)); } figs = []; S.scene = null; $('#tags').innerHTML = ''; }
+const Yv = new THREE.Vector3(0,1,0), tv = new THREE.Vector3();
+function seg(m, a, b){ const dx = b[0]-a[0], dy = b[1]-a[1], dz = b[2]-a[2], l = Math.hypot(dx,dy,dz) || 1e-3; m.position.set((a[0]+b[0])/2, (a[1]+b[1])/2, (a[2]+b[2])/2); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(Yv, tv.set(dx/l, dy/l, dz/l)); }
+function buildScene3D(){
+  initThree(); clearScene3D();
+  const d = S.data; S.scene = derive(d);
+  const youIdx = d.youSide === 'L' ? 0 : d.youSide === 'R' ? 1 : -1;
+  figs = [0,1].map(k => makeFig(k === youIdx));
+  const tags = [0,1].map(() => { const e = document.createElement('span'); e.className = 'tag3d'; $('#tags').appendChild(e); return e; });
+  S.tagEls = tags; updateTags();
+  $('#empty3d').hidden = true; $('#gapro').hidden = false; $('#swap').disabled = false;
+  $('#scrub').min = d.start; $('#scrub').max = d.end; $('#scrub').step = 0.001;
+  const both = S.scene.ok[0].reduce((a, v, i) => a + (v && S.scene.ok[1][i] ? 1 : 0), 0);
+  $('#rangeNote').textContent = `Analysed ${fmt(d.start)} to ${fmt(d.end)}: ${S.scene.n} frames, both fencers found in ${Math.round(both/S.scene.n*100)}%. The slider covers the analysed section.`;
+  if(video.currentTime < d.start || video.currentTime > d.end) video.currentTime = d.start;
+}
+function updateTags(){ if(!S.tagEls || !S.data) return; const d = S.data; S.tagEls[0].textContent = d.youSide === 'L' ? `You (${d.nameL})` : d.nameL; S.tagEls[1].textContent = d.youSide === 'R' ? `You (${d.nameR})` : d.nameR; }
+function frameAt(t){
+  const T = S.scene.times; let lo = 0, hi = T.length - 1;
+  if(t <= T[0]) return {i:0, j:0, u:0}; if(t >= T[hi]) return {i:hi, j:hi, u:0};
+  while(hi - lo > 1){ const m = (lo + hi) >> 1; if(T[m] <= t) lo = m; else hi = m; }
+  return {i:lo, j:hi, u:(t - T[lo])/(T[hi] - T[lo])};
+}
+function jointsAt(k, fr){
+  const p = S.scene.pos[k], ok = S.scene.ok[k];
+  const a = ok[fr.i] ? fr.i : fr.j, b = ok[fr.j] ? fr.j : fr.i;
+  if(!ok[a]) return null;
+  const u = a === b ? 0 : fr.u, out = new Array(NP);
+  for(let j = 0; j < NP; j++){ const o1 = a*NV + j*3, o2 = b*NV + j*3; out[j] = [p[o1] + (p[o2]-p[o1])*u, p[o1+1] + (p[o2+1]-p[o1+1])*u, p[o1+2] + (p[o2+2]-p[o1+2])*u]; }
+  return out;
+}
+const add3 = (a,b) => [a[0]+b[0],a[1]+b[1],a[2]+b[2]], sub3 = (a,b) => [a[0]-b[0],a[1]-b[1],a[2]-b[2]], mul3 = (a,k) => [a[0]*k,a[1]*k,a[2]*k];
+const nrm3 = a => { const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l,a[1]/l,a[2]/l]; };
+function poseFig(k, J){
+  const f = figs[k];
+  const vis = !!J; for(const key in f){ const v = f[key]; (Array.isArray(v) ? v : [v]).forEach(m => m.visible = vis); }
+  if(!J) return null;
+  BONES.forEach(([a,b], i) => seg(f.bones[i], J[a], J[b]));
+  const hip = mul3(add3(J[23], J[24]), 0.5), sh = mul3(add3(J[11], J[12]), 0.5); seg(f.torso, hip, sh);
+  [11,12,13,14,23,24,25,26,27,28].forEach((j, i) => f.joints[i].position.set(...J[j]));
+  const ears = mul3(add3(J[7], J[8]), 0.5), head = add3(ears, [0, 0.0, 0]);
+  f.head.position.set(...head);
+  const fwd = nrm3([J[0][0]-ears[0], 0, J[0][2]-ears[2]]); f.mask.position.set(...add3(head, mul3(fwd, 0.03)));
+  // estimated blade from the weapon hand
+  const w = S.scene.weapon[k] === 'R' ? {wr:16, el:14, ix:20, pk:18} : {wr:15, el:13, ix:19, pk:17};
+  const wr = J[w.wr], fore = nrm3(sub3(wr, J[w.el])), hand = nrm3(sub3(mul3(add3(J[w.ix], J[w.pk]), 0.5), wr));
+  const bd = nrm3(add3(mul3(fore, 0.55), mul3(hand, 0.45))), tip = add3(wr, mul3(bd, 0.92));
+  f.glove.position.set(...wr); seg(f.blade, wr, tip);
+  f.guard.position.set(...add3(wr, mul3(bd, 0.04))); f.guard.quaternion.setFromUnitVectors(Yv, tv.set(-bd[0], -bd[1], -bd[2]));
+  return {head, hip, front: Math.max(...[27,28,31,32].map(j => (k === 0 ? 1 : -1)*J[j][0]))*(k === 0 ? 1 : -1)};
+}
+function render3D(t){
+  if(!S.scene || !renderer) return;
+  const fr = frameAt(t);
+  const info = [0,1].map(k => poseFig(k, jointsAt(k, fr)));
+  const mid = info[0] && info[1] ? (info[0].hip[0] + info[1].hip[0])/2 : 0;
+  if(info[0] && info[1]) $('#gapro').textContent = `gap ${Math.max(0, info[1].front - info[0].front).toFixed(2)} m between front feet (approx.)`;
+  const you = S.data.youSide === 'R' ? 1 : 0, opp = 1 - you;
+  if(S.cam === 'side'){ camGoal.pos.set(mid, 1.5, 5.2); camGoal.look.set(mid, 0.95, 0); }
+  if(S.cam === 'top'){ camGoal.pos.set(mid, 6.2, 0.6); camGoal.look.set(mid, 0, 0); }
+  if(S.cam === 'you' && info[you] && info[opp]){ const d = you === 0 ? 1 : -1; camGoal.pos.set(info[you].hip[0] - d*1.3, 1.75, d*0.75); camGoal.look.set(info[opp].hip[0], 1.1, 0); }
+  if(S.cam !== 'free'){ camera.position.lerp(camGoal.pos, 0.15); camLook.lerp(camGoal.look, 0.15); camera.lookAt(camLook); } else controls.update();
+  renderer.render(scene, camera);
+  const r = tpane.getBoundingClientRect();
+  info.forEach((inf, k) => { const el = S.tagEls[k]; if(!inf){ el.hidden = true; return; } tv.set(inf.head[0], inf.head[1] + 0.3, inf.head[2]).project(camera); el.hidden = tv.z > 1; el.style.left = ((tv.x+1)/2*r.width) + 'px'; el.style.top = ((1-tv.y)/2*r.height) + 'px'; });
+}
+
+/* ---------------- Skeleton overlay on the video ---------------- */
+const ov = $('#overlay'), octx = ov.getContext('2d'), vpane = $('#vpane');
+function resizeOverlay(){ const r = vpane.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); ov.width = r.width*dpr; ov.height = r.height*dpr; }
+new ResizeObserver(resizeOverlay).observe(vpane);
+function drawOverlay(t){
+  octx.clearRect(0, 0, ov.width, ov.height);
+  if(!S.scene || !$('#skel').checked || !video.videoWidth) return;
+  // where the video sits inside the pane (object-fit: contain)
+  const sc = Math.min(ov.width/video.videoWidth, ov.height/video.videoHeight), vw = video.videoWidth*sc, vh = video.videoHeight*sc, ox = (ov.width - vw)/2, oy = (ov.height - vh)/2;
+  const fr = frameAt(t), you = S.data.youSide === 'R' ? 1 : S.data.youSide === 'L' ? 0 : -1;
+  for(let k = 0; k < 2; k++){
+    const ok = S.scene.ok[k]; const i = ok[fr.i] ? fr.i : fr.j; if(!ok[i]) continue;
+    const img = S.scene.img[k], P = j => [ox + img[i*NV + j*3]*vw, oy + img[i*NV + j*3 + 1]*vh];
+    for(const [w, col] of [[5, k === you ? '#ffffff' : '#000000'], [2.5, k === you ? '#000000' : '#ffffff']]){
+      octx.lineWidth = w*(ov.width/800); octx.strokeStyle = col; octx.lineCap = 'round'; octx.beginPath();
+      for(const [a,b] of BONES){ const A = P(a), B = P(b); octx.moveTo(A[0], A[1]); octx.lineTo(B[0], B[1]); }
+      octx.stroke();
+    }
+    const h = P(0), name = k === 0 ? S.data.nameL : S.data.nameR, label = k === you ? `You (${name})` : name;
+    octx.font = `600 ${Math.round(13*(ov.width/800))}px IBM Plex Sans, system-ui, sans-serif`; const tw = octx.measureText(label).width;
+    octx.fillStyle = '#ffffff'; octx.fillRect(h[0] - tw/2 - 5, h[1] - 44*(ov.width/800), tw + 10, 20*(ov.width/800));
+    octx.fillStyle = '#000000'; octx.fillText(label, h[0] - tw/2, h[1] - 29*(ov.width/800));
+  }
+}
+
+/* ---------------- Transport ---------------- */
+function pauseVideo(){ video.pause(); S.playing = false; $('#play').textContent = 'Play'; }
+$('#play').addEventListener('click', () => {
+  if(S.playing){ pauseVideo(); return; }
+  if(S.data && (video.currentTime >= S.data.end - 0.02 || video.currentTime < S.data.start)) video.currentTime = S.data.start;
+  video.playbackRate = S.speed; video.play().then(() => { S.playing = true; $('#play').textContent = 'Pause'; }).catch(() => {});
+});
+video.addEventListener('click', () => $('#play').click());
+$('#scrub').addEventListener('input', e => { pauseVideo(); video.currentTime = +e.target.value; });
+$('#speed').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; S.speed = +b.dataset.v; if(S.playing) video.playbackRate = S.speed; document.querySelectorAll('#speed button').forEach(x => x.classList.toggle('on', x===b)); });
+$('#cam').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; S.cam = b.dataset.v; document.querySelectorAll('#cam button').forEach(x => x.classList.toggle('on', x===b)); if(controls){ controls.enabled = S.cam === 'free'; if(controls.enabled) controls.target.copy(camLook); } });
+$('#swap').addEventListener('click', () => { S.swapped = !S.swapped; buildScene3D(); });
+document.addEventListener('keydown', e => { if(e.code === 'Space' && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName) && !$('#viewer').hidden){ e.preventDefault(); $('#play').click(); } });
+
+function loop(){
+  const t = video.currentTime || 0;
+  if(S.data && S.playing && t >= S.data.end){ pauseVideo(); video.currentTime = S.data.end; }
+  $('#clock').textContent = fmt(t) + (video.duration ? ' / ' + fmt(video.duration) : '');
+  if(document.activeElement !== $('#scrub')) $('#scrub').value = t;
+  render3D(t); drawOverlay(t);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__lab = {S, setFile};
+</script>
+
+</body></html>

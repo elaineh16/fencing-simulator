@@ -1,3 +1,4 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Épée Read Room</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -125,6 +126,46 @@ details.add summary{cursor:pointer;font-weight:600}
 .reveal .call{font-family:var(--f-display);font-weight:700;font-size:clamp(26px,4.5vw,36px);line-height:1;text-transform:uppercase}
 .reveal p{margin:0;max-width:80ch}
 .log{font-size:13.5px;color:var(--mid)}
+/* response grid + coverage */
+.gc{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+@media (max-width:1100px){.gc{grid-template-columns:1fr}}
+.gc > *{min-width:0}
+.gridwrap{overflow-x:auto;padding-bottom:4px}
+table.rg{border-collapse:separate;border-spacing:4px;margin-left:-4px}
+.rg th{font-weight:600}
+.rg th.ans{vertical-align:bottom;height:128px;padding:0 0 4px;font-size:12px}
+.rg th.ans span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;display:inline-block}
+.rg th.ans.mineCol span{text-decoration:underline}
+.rg th.act{text-align:left;font-size:13px;width:210px;min-width:170px;padding-right:8px;font-weight:400}
+.rg th.act b{font-weight:600;display:block}
+.rg th.act small{color:var(--mid);font-size:12px}
+.rg td{padding:0}
+.rg td button{width:42px;height:40px;border:1px solid var(--hair);background:var(--paper);font-size:17px;line-height:1;cursor:pointer;border-radius:5px;color:var(--ink);padding:0}
+.rg td button:hover{background:var(--soft)}
+.rg td button.exp{border:2.5px solid var(--ink)}
+.rg td button.conf{border:2px dashed var(--ink)}
+.rg td button.mine{background:var(--ink);color:var(--paper)}
+.rg td button.cur{outline:2px solid var(--ink);outline-offset:2px}
+.half{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-radius:50%;background:linear-gradient(90deg,currentColor 50%,transparent 50%);vertical-align:middle}
+.glegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--mid);margin-top:8px}
+.glegend .sw{display:inline-grid;place-items:center;width:22px;height:20px;border:1px solid var(--hair);border-radius:4px;color:var(--ink);font-size:13px;margin-right:5px;vertical-align:middle}
+.glegend .sw.exp{border:2.5px solid var(--ink)} .glegend .sw.conf{border:2px dashed var(--ink)} .glegend .sw.mine{background:var(--ink);color:var(--paper)}
+.cell{margin-top:12px;border:1.5px solid var(--ink);border-radius:8px;padding:12px 14px;display:grid;gap:6px;max-width:80ch}
+.cell .big{font-family:var(--f-display);font-weight:700;font-size:22px;text-transform:uppercase;line-height:1}
+.cov{border:1.5px solid var(--ink);border-radius:8px;padding:12px 14px;display:grid;gap:8px}
+.cov h3{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.cov .plan{font-size:13.5px;border-bottom:1px solid var(--hair);padding-bottom:8px}
+.cv{display:grid;grid-template-columns:128px minmax(0,1fr) 84px;gap:8px;align-items:center;font-size:13px;background:none;border:0;padding:2px 0;text-align:left;cursor:pointer;width:100%}
+.cv:hover .nm{text-decoration:underline}
+.cv.top .nm{font-weight:600}
+.cv .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv .nm small{display:block;font-size:11px;color:var(--mid);font-weight:400}
+.cv .num{font-family:var(--f-mono);font-size:11.5px;color:var(--mid);text-align:right;white-space:nowrap}
+.cbar{display:flex;height:12px;border:1px solid var(--ink);border-radius:2px;overflow:hidden}
+.cbar i{display:block;height:100%}
+.cbar .s{background:var(--ink)}
+.cbar .n{background:var(--paper)}
+.cbar .l{background:repeating-linear-gradient(45deg,var(--ink) 0 1.5px,var(--paper) 1.5px 4px)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -209,8 +250,23 @@ details.add summary{cursor:pointer;font-weight:600}
     </details>
   </section>
 
+  <section aria-labelledby="hg">
+    <h2 id="hg"><span>2 · Every response</span><em id="gName"></em></h2>
+    <div class="gc">
+      <div>
+        <div class="gridwrap"><table class="rg" id="rgrid"></table></div>
+        <div class="glegend">
+          <span><span class="sw">●</span>You score</span><span><span class="sw">✕</span>She scores</span><span><span class="sw"><span class="half" style="width:11px;height:11px"></span></span>Double</span><span><span class="sw">–</span>No touch</span>
+          <span><span class="sw exp">●</span>From your experience</span><span><span class="sw conf">●</span>To confirm</span><span><span class="sw">●</span>Textbook</span><span><span class="sw mine">●</span>Your answer in the tree</span>
+        </div>
+        <div id="cellOut"></div>
+      </div>
+      <aside class="cov" aria-labelledby="hcov"><h3 id="hcov">Coverage of her game</h3><div id="covOut"></div></aside>
+    </div>
+  </section>
+
   <section aria-labelledby="h2s">
-    <h2 id="h2s"><span>2 · Your decision tree</span><em id="exNo"></em></h2>
+    <h2 id="h2s"><span>3 · Your decision tree</span><em id="exNo"></em></h2>
     <div class="tscroll" id="tscroll"><div class="tree" id="tree"></div></div>
     <p class="key">Edit the tree directly: pick your answer to each of their actions and write why. <b>Check</b> shows the result, what happens if they do one of their other actions instead, and whether it comes from your own experience against this fencer.</p>
   </section>
@@ -235,69 +291,71 @@ const ANS = {
   parry4:   {label:'Parry 4 riposte',            sub:'Wait, take the blade in 4, riposte'},
   parry6:   {label:'Parry 6 riposte',            sub:'Wait, take the blade in 6, riposte'},
   retreat:  {label:'Retreat',                    sub:'Step out of reach'},
-  second:   {label:'Second intention',           sub:'Fake to draw their action, then hit it'}
+  second:   {label:'Second intention',           sub:'Fake to draw their action, then hit it'},
+  low:      {label:'Attack under the hand',      sub:'Low line, under her guard'},
+  coupe:    {label:'Coupé (cut-over)',           sub:'Go over her blade as she tries to take it'}
 };
 
 /* ---------- Opponent action types: textbook result of each of your answers ---------- */
-const R = (r, why) => ({r, why});
+const R = (r, why, g) => ({r, why, g:!!g});
 const TYPES = {
   straightAtk: {label:'Simple attack', off:true, res:{
     straight:R('double','Two straight attacks at once. Both lights.'), feint:R('them','They attack straight into your feint.'),
     beat:R('them','Your beat costs time and their attack lands first.'), fleche:R('double','Two straight actions. Both lights.'),
     fleche6:R('you','Six opposition closes your line; their attack slides off and yours lands.'), intoPrep:R('double','There is no preparation to hit; you meet the attack. Both lights.'),
     counter:R('double','Your stop-hit meets a committed attack. Both lights.'), parry4:R('you','You parry 4 and riposte.'), parry6:R('you','You parry 6 and riposte.'),
-    retreat:R('none','You step out of reach and the attack falls short.'), second:R('them','Your fake is too slow against a real attack.')}},
+    retreat:R('none','You step out of reach and the attack falls short.'), second:R('them','Your fake is too slow against a real attack.'), low:R('double','Your low attack meets her attack. Both lights.'), coupe:R('double','Your cut-over meets her attack. Both lights.')}},
   beatAtk: {label:'Beat attack / beat flèche', off:true, res:{
     straight:R('you','You go straight in before their beat finds your blade.'), feint:R('you','You disengage around the beat and hit.'),
     beat:R('none','Blades clash. Nothing lands.'), fleche:R('double','Two flèches meet. Both lights.'),
     fleche6:R('you','Your opposition keeps their beat off and you hit.'), intoPrep:R('you','You hit their arm on the step before the beat.'),
     counter:R('them','They beat your extended arm aside and hit.'), parry4:R('them','The beat clears your parry before it forms.'), parry6:R('them','The beat clears your parry before it forms.'),
-    retreat:R('none','You step away and the attack falls short.'), second:R('them','They beat your half-extended blade and hit.')}},
+    retreat:R('none','You step away and the attack falls short.'), second:R('them','They beat your half-extended blade and hit.'), low:R('you','You drop under her beat and hit low.'), coupe:R('you','You cut over her blade as she looks for yours, and hit.')}},
   compound: {label:'Compound attack (feint or two-tempo)', off:true, res:{
     straight:R('you','You attack into their first tempo.'), feint:R('none','Two feints. Nothing lands.'),
     beat:R('you','You catch their blade during the feint and hit.'), fleche:R('you','You leave during their first tempo and arrive first.'),
     fleche6:R('you','You go off-tempo with opposition during their first action.'), intoPrep:R('you','You hit their arm during the first tempo.'),
     counter:R('you','You stop-hit their feint.'), parry4:R('them','Their first action draws your parry 4, the finish goes around it.'), parry6:R('them','Their first action draws your parry 6, the finish goes around it.'),
-    retreat:R('none','You step away and the attack falls short.'), second:R('none','Both probing. Nothing lands.')}},
+    retreat:R('none','You step away and the attack falls short.'), second:R('none','Both probing. Nothing lands.'), low:R('you','You hit under the hand during her first tempo.'), coupe:R('you','You attack with a coupé during her first tempo.')}},
   prepAtk: {label:'Attack with a preparation step', off:true, res:{
     straight:R('you','You attack while they are still on the step.'), feint:R('them','Your feint gives them time to finish the step and lunge.'),
     beat:R('you','You beat during their preparation and hit.'), fleche:R('you','You flèche on their step.'),
     fleche6:R('you','You flèche with opposition on their step.'), intoPrep:R('you','You hit the arm on the step. The textbook answer to a preparation.'),
     counter:R('you','Their arm is still pulled back; your stop-hit lands first.'), parry4:R('you','You wait for the lunge and parry 4.'), parry6:R('you','You wait for the lunge and parry 6.'),
-    retreat:R('none','You give ground and they keep coming. Nothing yet.'), second:R('them','Your fake is too slow against a real attack.')}},
+    retreat:R('none','You give ground and they keep coming. Nothing yet.'), second:R('them','Your fake is too slow against a real attack.'), low:R('you','You hit under the hand while she is on the step.'), coupe:R('you','You cut over and hit while she is on the step.')}},
   flick: {label:'Flick', off:true, res:{
     straight:R('double','Your straight attack meets their flick. Both lights.'), feint:R('them','The flick lands during your feint.'),
     beat:R('none','Your beat meets nothing; their blade is already moving around it.'), fleche:R('double','Both lights.'),
     fleche6:R('double','Your opposition is on the wrong side of a flick. Both lights.'), intoPrep:R('double','Both lights.'),
     counter:R('double','Both lights.'), parry4:R('them','The flick whips around your parry.'), parry6:R('them','The flick whips around your parry.'),
-    retreat:R('none','You pull your hand and foot out of reach.'), second:R('them','Your fake gives them the target.')}},
+    retreat:R('none','You pull your hand and foot out of reach.'), second:R('them','Your fake gives them the target.'), low:R('double','Both lights.'), coupe:R('double','Both lights.')}},
   counter: {label:'Counter-attack', off:false, res:{
     straight:R('them','Your arm comes forward into their stop-hit.'), feint:R('them','Your feint is the moment they wait for. Stop-hit.'),
     beat:R('you','Your beat knocks their waiting arm aside and you hit.'), fleche:R('them','Their counter to your arm lands before your flèche arrives.'),
     fleche6:R('you','Six opposition closes the line their counter needs.'), intoPrep:R('them','There is no preparation to hit; you walk into their counter.'),
     counter:R('none','You both wait. Nothing happens.'), parry4:R('none','You both wait. Nothing happens.'), parry6:R('none','You both wait. Nothing happens.'),
-    retreat:R('none','Nothing happens.'), second:R('you','Your fake draws their counter; you parry it and hit. Counter-time.')}},
+    retreat:R('none','Nothing happens.'), second:R('you','Your fake draws their counter; you parry it and hit. Counter-time.'), low:R('them','Her counter lands on your arm as you go low.'), coupe:R('them','The coupé is a wider action: her counter lands on your arm first.')}},
   parryRip: {label:'Parry-riposte', off:false, res:{
     straight:R('them','They parry your simple attack and riposte.'), feint:R('you','Your feint draws the parry; you go around it.'),
     beat:R('them','They parry your finish after the beat and riposte.'), fleche:R('them','A flèche is still a simple attack: parried and riposted.'),
     fleche6:R('them','They still find your blade and riposte.'), intoPrep:R('them','There is no preparation to hit; your attack is parried.'),
     counter:R('none','You both wait. Nothing happens.'), parry4:R('none','You both wait.'), parry6:R('none','You both wait.'),
-    retreat:R('none','Nothing happens.'), second:R('you','Your fake draws their parry-riposte; you parry the riposte and hit.')}},
+    retreat:R('none','Nothing happens.'), second:R('you','Your fake draws their parry-riposte; you parry the riposte and hit.'), low:R('you','Going under the hand avoids a high parry.'), coupe:R('you','The coupé deceives her parry over the top.')}},
   parryCounter: {label:'Parry or counter-attack', off:false, res:{
     straight:R('them','Your attack is parried or countered.'), feint:R('them','Your feint draws their counter.'),
     beat:R('none','Your beat clears the counter but the parry stops your finish. Nothing lands.'), fleche:R('them','Parried or countered.'),
     fleche6:R('you','Opposition closes the line and beats both the parry and the counter.'), intoPrep:R('them','There is no preparation to hit.'),
     counter:R('none','You both wait.'), parry4:R('none','You both wait.'), parry6:R('none','You both wait.'),
-    retreat:R('none','Nothing happens.'), second:R('you','Your fake draws their action, you take it and hit.')}},
+    retreat:R('none','Nothing happens.'), second:R('you','Your fake draws their action, you take it and hit.'), low:R('none','You get under the parry, but her counter makes you pull out. Nothing lands.'), coupe:R('none','You get over the parry, but her counter makes you pull out. Nothing lands.')}},
   retreat: {label:'Retreat / keep distance', off:false, res:{
     straight:R('none','They step out of distance; your attack falls short.'), feint:R('none','Your feint finds nothing.'), beat:R('none','They are gone before you find the blade.'),
     fleche:R('none','Your flèche falls short and you have to run past.'), fleche6:R('none','Your flèche falls short.'), intoPrep:R('none','There is nothing to hit.'),
-    counter:R('none','Nothing happens.'), parry4:R('none','Nothing happens.'), parry6:R('none','Nothing happens.'), retreat:R('none','Nothing happens.'), second:R('none','Nothing to draw.')}},
+    counter:R('none','Nothing happens.'), parry4:R('none','Nothing happens.'), parry6:R('none','Nothing happens.'), retreat:R('none','Nothing happens.'), second:R('none','Nothing to draw.'), low:R('none','There is nothing to hit.'), coupe:R('none','There is nothing to hit.')}},
   line: {label:'Point in line', off:false, res:{
     straight:R('them','You run onto their straight arm.'), feint:R('them','Feinting into a line runs you onto it.'), beat:R('you','Your beat clears the line and you hit.'),
     fleche:R('them','You run onto the point.'), fleche6:R('you','Opposition takes the line as you go.'), intoPrep:R('them','You run onto the point.'),
     counter:R('double','Two straight arms. Both lights.'), parry4:R('none','Nothing happens.'), parry6:R('none','Nothing happens.'), retreat:R('none','Nothing happens.'),
-    second:R('you','Your fake draws the line, you take the blade and hit.')}}
+    second:R('you','Your fake draws the line, you take the blade and hit.'), low:R('them','Going low under a point in line still runs you onto it.'), coupe:R('them','Cutting over a point in line still runs you onto it.')}}
 };
 const VAL = {you:1, double:0, none:0, them:-1};
 const RESULT_TXT = {you:'You score', them:'They score', double:'Double', none:'No touch'};
@@ -317,6 +375,7 @@ const BUILTIN = [
           beat:R('them','She is stronger on the blade. Your beat loses the blade fight and her flèche lands.')},
      def:{straight:R('them','She takes your straight attack in parry 8 and lunges back. This is the touch she usually gets on you.'),
           feint:R('you','Your feint draws her parry 8; you disengage over it and hit high. This is what works for you.'),
+          low:R('them','Low is exactly where her parry 8 lives. She takes it and lunges back.'),
           fleche:R('them','A straight flèche is still a simple attack: parry 8 catches it and she ripostes.'),
           beat:R('them','She is stronger on the blade, then takes your finish in 8 and ripostes.')}
    }},
@@ -350,6 +409,46 @@ const BUILTIN = [
      def:{straight:R('them','She blocks your attack and ripostes. This is the touch she usually gets on you.'),
           fleche:R('them','A straight flèche with no opposition gets parried or countered by her strong arm.'),
           fleche6:R('you','Six opposition closes the line her counter and parry need, and the off tempo beats her timing.')}
+   }},
+  {id:'emersyn', name:'Emersyn', hand:'Right', build:'Tall, long reach, French grip', honesty:.8, mixGuess:true, fakesUnknown:true,
+   notes:'Strong on the blade. Pressures with big steps and her point on you. Still unknown: her finishing action and target, her defence besides parrying, any tell before the pressure starts.',
+   works:'Scored once under her hand (low line).',
+   hurts:'Being walked back into the last third. Attacking after her step lands, when she is balanced and ready to parry. Not committing; distance too close.',
+   branches:[
+     {key:'atk', side:'Attacks', type:'prepAtk', label:'Pressure: big steps, point on you', sub:'Walks you back with long steps, point staying on your target', p:.6, cue:'Big steps forward, point fixed on you'},
+     {key:'def', side:'Defends', type:'parryRip', label:'Forward parry and riposte', sub:'Strong on the blade; takes your attack and hits back', p:.4, cue:'Not known yet'}
+   ],
+   over:{
+     atk:{intoPrep:R('them','Her point stays on you through the step, so hitting the preparation means running onto her point.', true),
+          straight:R('them','You attack after her step lands: she is balanced again and parries.'),
+          beat:R('you','You take her blade as her front foot lifts, clearing the point, then finish.', true),
+          fleche6:R('none','Your opposition meets her strong blade. She holds it and nothing lands.', true),
+          retreat:R('none','Nothing lands, but she walks you into the last third of the piste.'),
+          counter:R('double','Her point is already on you: your counter meets it. Both lights.', true),
+          low:R('double','You go under her hand on the step, but her point is still on you. Likely both lights.', true)},
+     def:{straight:R('them','She parries your direct attack to her left and ripostes.'),
+          fleche6:R('them','She blocks your six-opposition flèche. She is strong on the blade.'),
+          fleche:R('them','A straight flèche is still a simple attack: parried.', true),
+          low:R('you','You went under her hand and scored once. The low line may be her slowest to cover; it needs more touches to confirm.'),
+          feint:R('you','A feint draws her strong parry; deceive it and hit.', true)}
+   }},
+  {id:'noush', name:'Noush', hand:'Right', build:'Medium height, very strong arms and legs', honesty:.8, mixGuess:true, fakesUnknown:true,
+   notes:'Huge steps forward. Attacks more than she waits. Very strong take-six lunges: very fast, but defendable once you are ready. You can usually feel her attack starting from a bit far. Very reactive to your feints: she goes to take your blade. Untried idea: coupé (cut-over).',
+   works:'Waiting for her attack and taking it with parry 4 (footwork a little late, so you barely caught it). Feint-lunge to the body to draw her take, then parry 4 and riposte: second intention, counter-parry.',
+   hurts:'Her take-six lunge caught you off guard for the first two touches.',
+   branches:[
+     {key:'atk', side:'Attacks', type:'beatAtk', label:'Take six, lunge', sub:'Huge steps in, prise de fer in six, then a very fast lunge', p:.65, cue:'Starts from a bit far with huge steps: you can feel it coming'},
+     {key:'def', side:'Defends', type:'parryRip', label:'Takes your blade off your feint', sub:'Reacts to your feint by taking six, then lunges', p:.35, cue:'Not noted yet'}
+   ],
+   over:{
+     atk:{parry4:R('you','You wait for her take-six lunge and take it in parry 4. Your feet were late going back, so you barely caught it: retreat as you parry.'),
+          coupe:R('you','She is looking for your blade in six: a coupé over the top avoids the take. You have not tried it yet.', true),
+          counter:R('them','She takes your extended blade in six and lunges. This is how the first two touches went.', true),
+          second:R('them','Your fake comes out while she is already going: she takes your half-extended blade in six and lunges.', true)},
+     def:{second:R('you','You feint-lunge to the body, she reacts and takes your blade, you parry 4 her lunge and riposte. Second intention, counter-parry: this worked for you.'),
+          feint:R('them','She is very reactive to feints: your feint is exactly what she takes in six before you can finish.', true),
+          coupe:R('you','As she reacts to your feint and reaches for your blade, cut over it and hit.', true),
+          parry4:R('none','Waiting with parry 4 while she waits for your feint: nothing happens.')}
    }}
 ];
 
@@ -363,6 +462,7 @@ try{ savedPlans = JSON.parse(localStorage.getItem('erl-plans') || '{}') || {}; }
 const S = {fid:'nat', plans:savedPlans, ex:0, cur:null, bet:null, log:[], cardOpen:null, level:1};
 let saveT = 0;
 function savePlans(){ clearTimeout(saveT); saveT = setTimeout(() => { try{ localStorage.setItem('erl-plans', JSON.stringify(S.plans)); }catch(e){} }, 250); }
+const handTxt = f => f.hand ? esc(f.hand) + '-handed' : 'Hand not noted';
 const F = () => ALL().find(f => f.id===S.fid) || ALL()[0];
 const brOf = (f, key) => f.branches.find(b => b.key===key);
 function res(f, br, ans){
@@ -393,17 +493,17 @@ function renderFencers(){
   $('#fencers').innerHTML = ALL().map(f => {
     const open = S.cardOpen===f.id;
     return `<div class="fwrap"><button type="button" class="fc ${f.id===S.fid?'on':''}" data-f="${f.id}" aria-pressed="${f.id===S.fid}" aria-expanded="${open}" aria-controls="fdetail">
-      <span class="top"><b>${esc(f.name)}</b><i aria-hidden="true">${open?'−':'+'}</i></span><span class="ty">${esc(f.hand)}-handed${f.build?' · '+esc(f.build):''}</span></button></div>`;
+      <span class="top"><b>${esc(f.name)}</b><i aria-hidden="true">${open?'−':'+'}</i></span><span class="ty">${handTxt(f)}${f.build?' · '+esc(f.build):''}</span></button></div>`;
   }).join('');
   const f = ALL().find(x => x.id===S.cardOpen), d = $('#fdetail');
   if(!f){ d.innerHTML = ''; return; }
   const atk = f.branches.find(b=>b.side==='Attacks'), def = f.branches.find(b=>b.side==='Defends'), some = f.branches.find(b=>b.side==='Sometimes');
   const aP = Math.round(f.branches.filter(b=>b.side!=='Defends').reduce((a,b)=>a+b.p,0)*100);
-  d.innerHTML = `<div class="fdetail"><dl><dt>Fencer</dt><dd><b>${esc(f.name)}</b> · ${esc(f.hand)}-handed${f.build?' · '+esc(f.build):''}</dd>
+  d.innerHTML = `<div class="fdetail"><dl><dt>Fencer</dt><dd><b>${esc(f.name)}</b> · ${handTxt(f)}${f.build?' · '+esc(f.build):''}</dd>
     <dt>Attack</dt><dd>${esc(atk.label)} <span class="muted">(tell: ${esc(atk.cue)})</span></dd>
     ${some?`<dt>Sometimes</dt><dd>${esc(some.label)}</dd>`:''}
     <dt>Defence</dt><dd>${esc(def.label)} <span class="muted">(tell: ${esc(def.cue)})</span></dd>
-    <dt>Mix</dt><dd>${aP}% attack · ${100-aP}% defence · fakes tells ${f.honesty>=.8 ? 'rarely' : f.honesty>=.65 ? 'sometimes' : 'often'}</dd>
+    <dt>Mix</dt><dd>${aP}% attack · ${100-aP}% defence${f.mixGuess?' (guess)':''} · fakes tells ${f.fakesUnknown ? 'unknown' : f.honesty>=.8 ? 'rarely' : f.honesty>=.65 ? 'sometimes' : 'often'}</dd>
     ${f.notes?`<dt>Notes</dt><dd>${esc(f.notes)}</dd>`:''}
     ${f.works?`<dt>Works for you</dt><dd>${esc(f.works)}</dd>`:''}${f.hurts?`<dt>Hurts you</dt><dd>${esc(f.hurts)}</dd>`:''}</dl>
     ${f.custom?`<button type="button" class="del" data-del="${f.id}">Remove ${esc(f.name)}</button>`:''}</div>`;
@@ -430,7 +530,7 @@ function branchHTML(f, br, row){
         <div><span class="tag ${v==='Best answer'?'k':''}">${v}</span></div>
         <div class="big">${RESULT_TXT[r.r]}</div>
         <div>${esc(r.why)}</div>
-        ${r.yours ? `<span class="yours">From your experience against ${esc(f.name)}</span>` : ''}
+        ${r.yours ? `<span class="yours">${r.g ? `Coach's reading of your notes on ${esc(f.name)}: to confirm` : `From your experience against ${esc(f.name)}`}</span>` : ''}
         ${showBetter ? `<div><b>Better:</b> ${bests.map(a => ANS[a].label.toLowerCase()).join(' or ')}.</div>` : ''}
         <div class="misread"><b>Same answer against ${esc(f.name)}'s other actions</b>${mis}</div>
       </div>
@@ -449,14 +549,73 @@ function renderTree(){
     <div class="colhd" style="grid-row:1;grid-column:3">You answer</div>
     <div class="colhd" style="grid-row:1;grid-column:4">Result</div>
     <div class="node opp" id="n-root" style="grid-column:1;grid-row:2 / span ${n}">
-      <div><div class="s">${esc(f.hand)}-handed · ${esc(f.build||'')}</div><div class="t">${esc(f.name)}</div></div>
+      <div><div class="s">${handTxt(f)}${f.build ? ' · ' + esc(f.build) : ''}</div><div class="t">${esc(f.name)}</div></div>
       ${f.notes ? `<div class="s">${esc(f.notes)}</div>` : ''}
-      <div class="s">Fakes tells: ${f.honesty>=.8 ? 'rarely' : f.honesty>=.65 ? 'sometimes' : 'often'}</div>
+      <div class="s">Fakes tells: ${f.fakesUnknown ? 'unknown' : f.honesty>=.8 ? 'rarely' : f.honesty>=.65 ? 'sometimes' : 'often'}</div>
     </div>
     ${f.branches.map((b,i) => branchHTML(f, b, i+2)).join('')}
     <svg id="wires" aria-hidden="true"></svg>`;
   drawWires();
+  renderGrid();
 }
+const SHORT = {straight:'Straight attack', feint:'Feint-disengage', beat:'Beat attack', fleche:'Straight flèche', fleche6:'Flèche, 6 opp.', intoPrep:'Into preparation', counter:'Counter-attack', parry4:'Parry 4 riposte', parry6:'Parry 6 riposte', retreat:'Retreat', second:'Second intention', low:'Under the hand', coupe:'Coupé'};
+const SYM = {you:'●', them:'✕', double:'<span class="half" aria-hidden="true"></span>', none:'–'};
+function srcOf(r){ return r.yours ? (r.g ? 'conf' : 'exp') : 'tb'; }
+const SRC_TXT = {exp:'From your experience', conf:'Coach\'s reading of your notes: to confirm', tb:'Textbook result'};
+function coverage(f, a){
+  let sc = 0, ls = 0, exp = 0, conf = 0;
+  f.branches.forEach(b => { const x = res(f, b, a), r = x.r; if(r==='you') sc += b.p; if(r==='them') ls += b.p; const src = srcOf(x); if(src==='exp') exp++; if(src==='conf') conf++; });
+  const n = f.branches.length, ev = exp===n ? 'tested on all her actions' : exp ? `tested on ${exp} of ${n}` : conf ? 'to confirm' : 'textbook only';
+  return {a, sc, ls, nt: Math.max(0, 1 - sc - ls), v: sc - ls, exp, conf, ev};
+}
+function renderGrid(){
+  const f = F(), pl = plan(), keys = Object.keys(ANS);
+  $('#gName').textContent = f.name;
+  const mineCols = new Set(f.branches.map(b => pl[b.key] && pl[b.key].resp).filter(Boolean));
+  const head = `<tr><th></th>${keys.map(a => `<th class="ans ${mineCols.has(a)?'mineCol':''}" scope="col"><span>${SHORT[a]}</span></th>`).join('')}</tr>`;
+  const rows = f.branches.map(b => `<tr><th class="act" scope="row"><b>${esc(b.label)}</b><small>${esc(b.side)} · ${Math.round(b.p*100)}%</small></th>` +
+    keys.map(a => { const r = res(f, b, a), src = srcOf(r), mine = pl[b.key] && pl[b.key].resp===a, cur = S.cell && S.cell.b===b.key && S.cell.a===a;
+      return `<td><button type="button" class="${src==='tb'?'':src} ${mine?'mine':''} ${cur?'cur':''}" data-cb="${b.key}" data-ca="${a}" aria-label="${esc(ANS[a].label)} against ${esc(b.label)}: ${RESULT_TXT[r.r]}, ${SRC_TXT[src]}${mine?', your answer':''}">${SYM[r.r]}</button></td>`; }).join('') + `</tr>`).join('');
+  $('#rgrid').innerHTML = head + rows;
+  renderCell(); renderCoverage();
+}
+function renderCell(){
+  const out = $('#cellOut'), f = F();
+  if(!S.cell || S.cell.fid!==f.id || !brOf(f, S.cell.b)){ out.innerHTML = '<p class="muted" style="margin:10px 0 0;font-size:13px">Click any cell to see why, and to use that answer in your tree.</p>'; return; }
+  const b = brOf(f, S.cell.b), a = S.cell.a, r = res(f, b, a), src = srcOf(r), mine = plan()[b.key].resp===a;
+  const others = f.branches.filter(x => x.key!==b.key).map(x => { const m = res(f, x, a); return `<div>Against <b>${esc(x.label.toLowerCase())}</b>: ${RESULT_TXT[m.r].toLowerCase()}.</div>`; }).join('');
+  out.innerHTML = `<div class="cell"><div class="s muted">${esc(f.name)} ${b.side.toLowerCase()}: <b style="color:#000">${esc(b.label)}</b> · you answer: <b style="color:#000">${esc(ANS[a].label)}</b></div>
+    <div class="big">${RESULT_TXT[r.r]}</div><div>${esc(r.why)}</div>
+    <div><span class="tag ${src==='exp'?'k':''}">${SRC_TXT[src]}</span> <span class="tag">${verdict(f, b, a)}</span></div>
+    ${others ? `<div class="muted" style="font-size:13.5px">${others}</div>` : ''}
+    <div class="row">${mine ? '<span class="muted">This is your answer in the tree.</span>' : `<button class="btn" type="button" data-use="1">Use as my answer to ${esc(b.label.toLowerCase())}</button>`}</div></div>`;
+}
+function renderCoverage(){
+  const f = F(), pl = plan(), list = Object.keys(ANS).map(a => coverage(f, a)).sort((x,y) => y.v - x.v || y.exp - x.exp || y.conf - x.conf || y.sc - x.sc);
+  let psc = 0, pls = 0, pn = 0;
+  f.branches.forEach(b => { const x = pl[b.key]; if(x && x.resp){ pn++; const r = res(f, b, x.resp).r; if(r==='you') psc += b.p; if(r==='them') pls += b.p; } });
+  const planLine = pn ? `Your current tree: you score in <b>${Math.round(psc*100)}%</b> of her game, she scores in <b>${Math.round(pls*100)}%</b>${pn < f.branches.length ? ` (${f.branches.length - pn} branch${f.branches.length-pn===1?'':'es'} still unanswered)` : ''}.` : 'Answer branches in your tree to see how much of her game your plan covers.';
+  $('#covOut').innerHTML = `<div class="plan">${planLine}</div>
+    <div class="muted" style="font-size:12.5px">If you used one answer every time, weighted by how often she does each action. "Textbook only" means you have not tested it against her yet.</div>
+    ${list.map((c, i) => `<button type="button" class="cv ${i===0?'top':''}" data-cov="${c.a}" aria-label="${esc(ANS[c.a].label)}: you score ${Math.round(c.sc*100)}%, she scores ${Math.round(c.ls*100)}%"><span class="nm">${SHORT[c.a]}<small>${c.ev}</small></span>
+      <span class="cbar"><i class="s" style="width:${c.sc*100}%"></i><i class="n" style="width:${c.nt*100}%"></i><i class="l" style="width:${c.ls*100}%"></i></span>
+      <span class="num">${Math.round(c.sc*100)}% · ${Math.round(c.ls*100)}%</span></button>`).join('')}
+    <div class="glegend" style="margin-top:2px"><span><span class="sw" style="background:#000"></span>You score</span><span><span class="sw"></span>Double or nothing</span><span><span class="sw" style="background:repeating-linear-gradient(45deg,#000 0 1.5px,#fff 1.5px 4px)"></span>She scores</span></div>`;
+}
+$('#rgrid').addEventListener('click', e => {
+  const c = e.target.closest('[data-cb]'); if(!c) return;
+  S.cell = {fid:F().id, b:c.dataset.cb, a:c.dataset.ca}; renderGrid();
+  const btn = document.querySelector(`[data-cb="${c.dataset.cb}"][data-ca="${c.dataset.ca}"]`); if(btn) btn.focus({preventScroll:true});
+});
+$('#cellOut').addEventListener('click', e => {
+  if(!e.target.closest('[data-use]') || !S.cell) return;
+  const p = plan()[S.cell.b]; p.resp = S.cell.a; savePlans(); check(S.cell.b);
+});
+$('#covOut').addEventListener('click', e => {
+  const c = e.target.closest('[data-cov]'); if(!c) return;
+  const f = F(); S.cell = {fid:f.id, b:f.branches[0].key, a:c.dataset.cov}; renderGrid();
+  $('#rgrid').scrollIntoView({block:'nearest'});
+});
 function drawWires(){
   const tree = $('#tree'), svg = $('#wires'); if(!svg) return;
   const f = F(), W = tree.scrollWidth, H = tree.scrollHeight;
@@ -495,13 +654,13 @@ async function check(key){
   const r = res(f, br, p.resp);
   const mis = f.branches.filter(b => b.key!==key).map(b => { const m = res(f, b, p.resp); return `- If ${f.name} instead does ${b.label.toLowerCase()}: ${RESULT_TXT[m.r].toLowerCase()}. ${m.why}`; }).join('\n');
   const prompt = `You are an épée coach helping an NCAA Division I, former national-team épéeist reason about single actions against a real opponent she has scouted. Keep it simple and concrete. No bout context: en garde at lunge distance.
-Opponent: ${f.name}, ${f.hand.toLowerCase()}-handed, ${f.build || 'build unknown'}. ${f.notes || ''}
+Opponent: ${f.name}, ${f.hand ? f.hand.toLowerCase()+'-handed' : 'hand not noted'}, ${f.build || 'build unknown'}. ${f.notes || ''}
 Her actions: ${f.branches.map(b => `${b.label} (${b.side.toLowerCase()}, about ${Math.round(b.p*100)}% of the time; tell: ${b.cue})`).join('; ')}.
 The fencer's own scouting: what works for her: ${f.works || 'not given'}. What gets her hit: ${f.hurts || 'not given'}.
 Branch being checked: ${f.name} ${br.side.toLowerCase()}: ${br.label} (${br.sub || ''}).
 Fencer's answer: ${ANS[p.resp].label} (${ANS[p.resp].sub}).
 Fencer's reasoning: ${p.why.trim() ? '"' + p.why.trim().slice(0,800) + '"' : '(none written)'}
-Result (fixed by the simulator, do not contradict): ${RESULT_TXT[r.r]}. ${r.why}${r.yours ? ' (This result comes from the fencer\'s own experience against this opponent.)' : ''} Verdict: ${verdict(f, br, p.resp)}. Best answers here: ${bestAnswers(f, br).map(a=>ANS[a].label.toLowerCase()).join(', ')}.
+Result (fixed by the simulator, do not contradict): ${RESULT_TXT[r.r]}. ${r.why}${r.yours ? ' (This result comes from the fencer\'s own notes on this opponent' + (r.g ? ', as interpreted by the coach and not yet confirmed' : '') + '.)' : ''} Verdict: ${verdict(f, br, p.resp)}. Best answers here: ${bestAnswers(f, br).map(a=>ANS[a].label.toLowerCase()).join(', ')}.
 The same answer against the opponent's other actions:
 ${mis}
 In 2–4 short sentences (under 85 words), plain prose: say whether her reasoning is right, explain the timing, distance or blade logic behind the result using what is known about ${f.name}, and if a better answer exists say which and why. If the answer also covers her other actions well, say so. This is a simulator for mapping possibilities, not a guessing game: do not talk about predicting or betting.`;
@@ -575,7 +734,7 @@ function renderGround(){
       if(x.resp){
         ansHTML = `<div class="t">${esc(ANS[x.resp].label)}</div>${x.why ? `<div class="why">${esc(x.why)}</div>` : '<div class="s">No reasoning written</div>'}`;
         if(x.checked){ const r = res(f, b, x.resp), v = verdict(f, b, x.resp);
-          resHTML = `<div class="node" id="${gid}-r-${b.key}" style="grid-row:${row};grid-column:4"><div><span class="tag ${v==='Best answer'?'k':''}">${v}</span></div><div class="t">${RESULT_TXT[r.r]}</div>${r.yours?'<div class="s">From your experience</div>':''}</div>`;
+          resHTML = `<div class="node" id="${gid}-r-${b.key}" style="grid-row:${row};grid-column:4"><div><span class="tag ${v==='Best answer'?'k':''}">${v}</span></div><div class="t">${RESULT_TXT[r.r]}</div>${r.yours?`<div class="s">${r.g?'From your notes (to confirm)':'From your experience'}</div>`:''}</div>`;
         } else resHTML = `<div class="node result empty" id="${gid}-r-${b.key}" style="grid-row:${row};grid-column:4"><div class="s">Not checked yet</div></div>`;
       } else {
         ansHTML = `<div class="s">No answer yet</div>`;
@@ -588,7 +747,7 @@ function renderGround(){
       <div class="tscroll"><div class="tree gtree" id="${gid}">
         <div class="colhd" style="grid-row:1;grid-column:1">Opponent</div><div class="colhd" style="grid-row:1;grid-column:2">They do</div>
         <div class="colhd" style="grid-row:1;grid-column:3">You answer</div><div class="colhd" style="grid-row:1;grid-column:4">Result</div>
-        <div class="node opp" id="${gid}-root" style="grid-column:1;grid-row:2 / span ${n}"><div class="t">${esc(f.name)}</div><div class="s">${esc(f.hand)}-handed${f.build?' · '+esc(f.build):''}</div>
+        <div class="node opp" id="${gid}-root" style="grid-column:1;grid-row:2 / span ${n}"><div class="t">${esc(f.name)}</div><div class="s">${handTxt(f)}${f.build?' · '+esc(f.build):''}</div>
           <button class="btn o" type="button" data-open="${f.id}">Edit in level 1</button></div>
         ${rows}<svg class="w" aria-hidden="true"></svg></div></div></section>`;
   }).join('');
@@ -650,3 +809,5 @@ let startLevel = 1; try{ const v = parseInt(localStorage.getItem('erl-level')); 
 setLevel(startLevel);
 })();
 </script>
+
+</body></html>
