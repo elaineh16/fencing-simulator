@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
+<title>Exchange in 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column, black on white. Answers to compare, the 3D stage with lamps and caption, transport, then beat by beat, the result and its source. */
+:root{
+  --paper:#ffffff; --ink:#000000; --mid:#555555; --hair:#cccccc; --soft:#f2f2f2;
+  --f-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{background:var(--paper);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:20px 48px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.head{border-bottom:1.5px solid var(--ink);padding-bottom:12px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(30px,5vw,42px);line-height:.95;margin:0;text-transform:uppercase}
+.head p{margin:6px 0 0;color:var(--mid);max-width:76ch}
+h2{margin:0 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.scen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:640px){.scen{grid-template-columns:1fr}.cap span:last-child{display:none}}
+.scen button{text-align:left;background:var(--paper);border:1.5px solid var(--ink);border-radius:8px;padding:10px 12px;cursor:pointer;display:grid;gap:2px}
+.scen button:hover{background:var(--soft)}
+.scen button.on{background:var(--ink);color:var(--paper)}
+.scen button.on small{color:#bbbbbb}
+.scen b{font-weight:600}
+.scen small{color:var(--mid);font-size:12.5px}
+
+.stage{position:relative;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden;aspect-ratio:16/9;min-height:300px;max-width:100%;background:#ececec}
+.stage canvas{display:block;width:100%;height:100%}
+.lamps{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}
+.lamp{display:flex;align-items:center;gap:8px;background:var(--paper);border:1.5px solid var(--ink);border-radius:999px;padding:3px 12px 3px 4px;font-size:13px;font-weight:600}
+.lamp i{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);background:var(--paper)}
+.lamp.on{background:var(--ink);color:var(--paper)}
+.lamp.on i{background:var(--paper);border-color:var(--paper)}
+.tag3d{position:absolute;transform:translate(-50%,-100%);font-size:12px;font-weight:600;background:var(--paper);border:1px solid var(--ink);border-radius:4px;padding:0 6px;pointer-events:none;white-space:nowrap}
+.cap{flex-wrap:wrap;position:absolute;left:10px;right:10px;bottom:10px;background:var(--paper);border:1.5px solid var(--ink);border-radius:6px;padding:7px 10px;font-size:14px;pointer-events:none;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.cap span:last-child{font-family:var(--f-mono);font-size:12px;color:var(--mid);white-space:nowrap}
+.err{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:var(--paper)}
+
+.transport{display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.btn{background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:6px;padding:7px 14px;font-weight:600;cursor:pointer;font-size:14px}
+.btn.o{background:var(--paper);color:var(--ink)}
+.btn.o:hover{background:var(--ink);color:var(--paper)}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg button{background:var(--paper);border:0;border-right:1px solid var(--ink);padding:5px 11px;font-size:13px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.lbl{font-size:12px;color:var(--mid)}
+.scrub{position:relative;padding-bottom:46px}
+.scrub input{width:100%;accent-color:#000}
+.mk{position:absolute;top:26px;transform:translateX(-50%);font-size:11px;white-space:nowrap;color:var(--ink);text-align:center;line-height:1.2}
+.mk::before{content:"";display:block;width:1.5px;height:8px;background:var(--ink);margin:0 auto 2px}
+.mk.lo{top:42px}
+.mk.lo::before{height:24px;margin-top:-16px}
+.mk.r{transform:translateX(-100%);text-align:right}
+.mk.r::before{margin:0 0 2px auto}
+.mk.l{transform:none;text-align:left}
+.mk.l::before{margin:0 auto 2px 0}
+.chk{display:flex;align-items:center;gap:6px;font-size:13.5px}
+.time{font-family:var(--f-mono);font-size:13px;min-width:7ch}
+
+.beats{border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px;display:grid;gap:10px}
+.beats ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.beats li{display:grid;grid-template-columns:5ch 1fr;gap:10px;padding:4px 8px;border-radius:5px;font-size:14.5px}
+.beats li time{font-family:var(--f-mono);font-size:12.5px;color:var(--mid);padding-top:2px}
+.beats li.now{background:var(--ink);color:var(--paper)}
+.beats li.now time{color:#bbbbbb}
+.res{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;border-top:1px solid var(--hair);padding-top:10px}
+.res .big{font-family:var(--f-display);font-weight:700;font-size:26px;text-transform:uppercase;line-height:1}
+.pill{border:1px solid var(--ink);border-radius:999px;padding:0 9px;font-size:12.5px}
+.pill.k{background:var(--ink);color:var(--paper)}
+.note{font-size:13px;color:var(--mid);margin:0;max-width:80ch}
+.why{margin:0;max-width:80ch}
+.params{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--mid)}
+.params b{color:var(--ink);font-weight:500;font-family:var(--f-mono)}
+.back{font-size:13px;color:var(--ink)}
+.scen button .r{font-size:12.5px;font-family:var(--f-mono)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <a class="back" href="../index.html">← Épée Read Room</a>
+    <h1 id="title">Exchange in 3D</h1>
+    <p id="sub">Compare answers to one of her actions. Scrub, slow it down and change the camera.</p>
+  </header>
+
+  <div class="scen" role="group" aria-label="Answer to compare" id="scen"></div>
+
+  <div class="stage" id="stage">
+    <canvas id="c" aria-label="3D view of the exchange"></canvas>
+    <div class="lamps"><span class="lamp" id="lampYou"><i></i>You</span><span class="lamp" id="lampHer"><i></i><span id="herLamp">Her</span></span></div>
+    <div id="tags"></div>
+    <div class="cap" id="cap"><span id="capText">Loading the 3D scene…</span><span id="gap"></span></div>
+    <div class="err" id="err" hidden><div><b>The 3D scene could not load.</b><br><span class="lbl">This page loads three.js from cdn.jsdelivr.net. Check your connection and reload.</span></div></div>
+  </div>
+
+  <div class="transport">
+    <div class="scrub" id="scrub">
+      <input type="range" id="t" min="0" max="2" step="0.005" value="0" aria-label="Time in the exchange">
+      <div id="marks"></div>
+    </div>
+    <div class="row">
+      <button class="btn" type="button" id="play">Play</button>
+      <button class="btn o" type="button" id="restart">Restart</button>
+      <span class="time" id="clock">0.00 s</span>
+      <span class="lbl">Speed</span>
+      <div class="seg" id="speed"><button type="button" data-v="1">1×</button><button type="button" data-v="0.5" class="on">½×</button><button type="button" data-v="0.25">¼×</button></div>
+      <span class="lbl">Camera</span>
+      <div class="seg" id="cam"><button type="button" data-v="side" class="on">Referee</button><button type="button" data-v="you">Your view</button><button type="button" data-v="top">Overhead</button><button type="button" data-v="free">Free</button></div>
+      <label class="chk"><input type="checkbox" id="pauseKey"> Pause at the key moment</label>
+    </div>
+  </div>
+
+  <section class="beats" aria-labelledby="bh">
+    <h2 id="bh">Beat by beat</h2>
+    <ol id="beats"></ol>
+    <div class="res" id="res"></div>
+    <p class="why" id="why"></p>
+    <div class="params" id="params"></div>
+    <p class="note">A scripted replay, not her real motion: the result comes from her card, the timing is set so the animation shows it. Distance and steps come from your bout where they were measured. Both figures fence right-handed. Distances are approximate; en garde lines are 2 m from the centre.</p>
+  </section>
+</div>
+
+<script>
+setTimeout(function(){ if(!window.__3dReady){ var e=document.getElementById('err'); if(e) e.hidden=false; } }, 8000);
+</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------------- What to show: a spec from the simulator, in the URL hash ----------------
+   { v:1, opp, branch:{label, sub, type, side}, from, meas:{dist, stepLen, tempo, steps, n},
+     options:[ {a, label, r:'you'|'them'|'double'|'none', src:'exp'|'conf'|'tb', why, role, evidence} ] } */
+const DEMO = {v:1, opp:'Opponent', from:'', branch:{label:'Simple attack', sub:'Step, then lunge', type:'prepAtk', side:'Attacks'}, meas:{},
+  options:[{a:'counter', label:'Counter-attack to arm', r:'you', src:'tb', why:'Her arm is still pulled back; your stop-hit lands first.', role:'Example'},
+           {a:'parry4', label:'Parry 4 riposte', r:'you', src:'tb', why:'You wait for the lunge and parry 4.', role:'Example'}]};
+let SPEC = DEMO;
+try{ const h = decodeURIComponent(location.hash.slice(1)); if(h){ const s = JSON.parse(h); if(s && s.branch && Array.isArray(s.options) && s.options.length) SPEC = s; } }catch(e){}
+const SRC_TXT = {exp:'From your experience', conf:"Coach's reading of your notes: to confirm", tb:'Textbook result'};
+const WORD = {you:'You score', them:'She scores', double:'Double', none:'No touch'};
+
+/* ---------------- Fencers ---------------- */
+const BLADE = 0.9;
+const YOU = {key:'you', name:'You', dir:1, s:1.0, kit:0x2a2a2a, mask:0x000000, L:{thigh:.46, shin:.46, torso:.52, ua:.30, fa:.28}};
+const HER = {key:'her', name:SPEC.opp || 'Her', dir:-1, s:1.04, kit:0xf5f5f5, mask:0x111111, L:{thigh:.48, shin:.48, torso:.54, ua:.32, fa:.30}};
+const ARM = F => F.L.ua + F.L.fa;
+
+/* ---------------- Tracks ---------------- */
+function ev(track, t){
+  if(t <= track[0][0]) return track[0][1];
+  const last = track[track.length-1]; if(t >= last[0]) return last[1];
+  let i = 0; while(t > track[i+1][0]) i++;
+  const [t0,v0] = track[i], [t1,v1] = track[i+1];
+  const u = (t - t0) / (t1 - t0), e = u*u*(3 - 2*u);
+  return Array.isArray(v0) ? v0.map((a,k) => a + (v1[k]-a)*e) : v0 + (v1 - v0)*e;
+}
+const add = (a,b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+const sub = (a,b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const mul = (a,k) => [a[0]*k, a[1]*k, a[2]*k];
+const len = a => Math.hypot(a[0], a[1], a[2]);
+const norm = a => { const l = len(a) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+const sortT = tr => tr.sort((a,b) => a[0]-b[0]);
+const at = (tr, t) => ev(sortT(tr), t);
+const key = (tr, t, v) => { for(let i = tr.length - 1; i >= 0; i--) if(Math.abs(tr[i][0] - t) < 1e-6) tr.splice(i, 1); tr.push([t, v]); sortT(tr); };
+
+function newTracks(F, hx){ const d = F.dir, s = F.s; return {hx:[[0,hx]], hy:[[0,0.8*s]], ffx:[[0,hx + d*0.38*s]], ffy:[[0,0]], bfx:[[0,hx - d*0.38*s]], bfy:[[0,0]], lean:[[0,-0.04]], barm:[[0,0]], tip:[], bd:[]}; }
+// body moves (each adds keyframes from the value it finds at t0)
+function step(F, T, t0, l, dur){   // l > 0 forward, l < 0 back
+  const d = F.dir, hx0 = at(T.hx,t0), ff0 = at(T.ffx,t0), bf0 = at(T.bfx,t0), dx = d*l;
+  key(T.hx, t0, hx0); key(T.hx, t0+dur, hx0+dx);
+  if(l > 0){ key(T.ffx,t0,ff0); key(T.ffx,t0+dur*0.55,ff0+dx); key(T.ffy,t0,0); key(T.ffy,t0+dur*0.25,0.09); key(T.ffy,t0+dur*0.55,0); key(T.bfx,t0+dur*0.35,bf0); key(T.bfx,t0+dur,bf0+dx); }
+  else { key(T.bfx,t0,bf0); key(T.bfx,t0+dur*0.55,bf0+dx); key(T.bfy,t0,0); key(T.bfy,t0+dur*0.25,0.06); key(T.bfy,t0+dur*0.55,0); key(T.ffx,t0+dur*0.35,ff0); key(T.ffx,t0+dur,ff0+dx); key(T.ffy,t0+dur*0.35,0); key(T.ffy,t0+dur*0.6,0.06); key(T.ffy,t0+dur,0); }
+}
+function lunge(F, T, t0, travel, dur){
+  const d = F.dir, hx0 = at(T.hx,t0), ff0 = at(T.ffx,t0), hy0 = at(T.hy,t0), drop = clamp(travel*0.3, 0.02, 0.17);
+  key(T.hx,t0,hx0); key(T.hx,t0+dur,hx0 + d*travel);
+  key(T.hy,t0,hy0); key(T.hy,t0+dur,hy0 - drop*F.s);
+  key(T.ffx,t0,ff0); key(T.ffx,t0+dur,ff0 + d*(travel*1.25 + 0.05));
+  if(travel > 0.08){ key(T.ffy,t0,0); key(T.ffy,t0+dur*0.4,0.09); key(T.ffy,t0+dur,0); }
+  key(T.lean,t0,at(T.lean,t0)); key(T.lean,t0+dur,0.04 + travel*0.15);
+  key(T.barm,t0,0); key(T.barm,t0+dur*0.9, clamp(travel*1.8, 0, 1));
+}
+function fleche(F, T, t0, travel, dur){
+  const d = F.dir, hx0 = at(T.hx,t0), ff0 = at(T.ffx,t0), bf0 = at(T.bfx,t0);
+  key(T.hx,t0,hx0); key(T.hx,t0+dur,hx0 + d*travel);
+  key(T.lean,t0,at(T.lean,t0)); key(T.lean,t0+dur*0.4,0.32);
+  key(T.bfx,t0+dur*0.1,bf0); key(T.bfx,t0+dur*0.75,ff0 + d*0.45); key(T.bfy,t0+dur*0.1,0); key(T.bfy,t0+dur*0.45,0.14); key(T.bfy,t0+dur*0.75,0);
+  key(T.ffx,t0+dur*0.55,ff0); key(T.ffx,t0+dur,ff0 + d*(travel*0.8 + 0.3)); key(T.ffy,t0+dur*0.55,0); key(T.ffy,t0+dur*0.8,0.12); key(T.ffy,t0+dur,0.02);
+  key(T.barm,t0,0); key(T.barm,t0+dur*0.6,1);
+}
+function recover(F, T, t0, dur){
+  const d = F.dir, s = F.s, bf = at(T.bfx,t0);
+  for(const [tr, v] of [[T.hx, bf + d*0.38*s], [T.ffx, bf + d*0.76*s], [T.hy, 0.8*s], [T.lean, -0.04], [T.barm, 0]]){ key(tr, t0, at(tr, t0)); key(tr, t0+dur, v); }
+}
+
+/* ---------------- Body points and blade positions ---------------- */
+function shoulderOf(F, T, t){ const hx = ev(T.hx,t), hy = ev(T.hy,t), lean = ev(T.lean,t); return [hx + F.dir*(Math.sin(lean)*F.L.torso + 0.06*F.s), hy + Math.cos(lean)*F.L.torso - 0.05*F.s, F.dir*0.13*F.s]; }
+function targetOf(F, T, t, kind){
+  const hx = ev(T.hx,t), hy = ev(T.hy,t), d = F.dir;
+  if(kind === 'arm'){ const sp = shoulderOf(F,T,t); return add(sp, [d*0.42*F.s, -0.18*F.s, 0.02*d]); }
+  if(kind === 'low') return [hx + d*0.14*F.s, hy - 0.1*F.s, 0.02*d];
+  if(kind === 'foot') return [ev(T.ffx,t) + d*0.12*F.s, 0.1, d*0.1*F.s];
+  return [hx + d*0.05*F.s, hy + 0.40*F.s, 0];
+}
+const RIGHT = F => F.dir;   // z sign of a fencer's own right side
+function guardB(F, T, t, target){ const hand = add(shoulderOf(F,T,t), [F.dir*0.34*F.s, -0.20*F.s, F.dir*0.03]); const bd = norm(sub(target, hand)); return {tip: add(hand, mul(bd, BLADE)), bd}; }
+function reachB(F, T, t, target){ return {tip: target, bd: norm(sub(target, shoulderOf(F,T,t)))}; }
+function handB(F, T, t, off, bdv){ const d = F.dir, hand = add(shoulderOf(F,T,t), [d*off[0], off[1], RIGHT(F)*off[2]]), bd = norm([d*bdv[0], bdv[1], RIGHT(F)*bdv[2]]); return {tip: add(hand, mul(bd, BLADE)), bd}; }
+const PARRY = {4:[[0.30,-0.12,-0.24],[0.7,0.5,-0.5]], 6:[[0.32,-0.10,0.10],[0.7,0.5,0.4]], 8:[[0.30,-0.22,0.10],[0.7,-0.55,0.35]]};
+// a point on the other fencer's blade, for beats, takes and parries
+function onBlade(O, TO, t, frac, F, TF){ if(!TO.tip.length){ const g = guardB(O, TO, t, targetOf(F, TF, t, 'chest')); return sub(g.tip, mul(g.bd, BLADE*(1 - frac))); } const tip = ev(TO.tip,t), bd = norm(ev(TO.bd,t)); return sub(tip, mul(bd, BLADE*(1 - frac))); }
+function contactB(F, T, t, P, side){ const hand = add(shoulderOf(F,T,t), [F.dir*0.36*F.s, -0.12, RIGHT(F)*side]); const bd = norm(sub(P, hand)); return {tip: add(hand, mul(bd, BLADE)), bd}; }
+
+/* ---------------- Planning one scenario ----------------
+   1. timeline: who moves when, each fencer's attempt to hit (start, arrival, target)
+   2. the result decides which attempts land, miss or fall short
+   3. body tracks, then blade keys, then a reach check that lengthens a lunge until it can land */
+const OFF = new Set(['straightAtk','beatAtk','compound','prepAtk','flick']);
+const ATTACKS = new Set(['straight','feint','beat','fleche','fleche6','intoPrep','low','coupe']);
+const DUR = {lunge:0.28, fleche:0.40, ext:0.18};
+function plan(spec, opt, extra){
+  const b = spec.branch, type = b.type, herOff = OFF.has(type), m = spec.meas || {};
+  const words = ((b.label || '') + ' ' + (b.sub || '')).toLowerCase(), herName = spec.opp || 'She';
+  const herFleche = /fl[eè]che/.test(words), herBig = type === 'prepAtk' || /big|huge|long/.test(words);
+  const herLine = /\b(8|eight|octave)\b/.test(words) ? 8 : /\b(6|six|sixte)\b/.test(words) ? 6 : 4;
+  const a = opt.a, r = opt.r, beats = [], marks = [];
+  const P = {you:{moves:[], blade:[], att:null}, her:{moves:[], blade:[], att:null}};
+  const say = (t, txt) => beats.push([t, txt]);
+  let D = typeof m.dist === 'number' ? clamp(m.dist, 1.2, 3.5) : (herOff && herFleche ? 2.3 : 2.0);
+  const stepLen = typeof m.stepLen === 'number' ? clamp(m.stepLen, 0.2, 0.8) : (herBig ? 0.55 : 0.4);
+  const tempo = typeof m.tempo === 'number' ? clamp(m.tempo, 0.3, 1.2) : 0.45;
+  const nSteps = typeof m.steps === 'number' ? clamp(Math.round(m.steps), 0, 3) : (herOff ? (herBig ? 2 : 1) : 0);
+  let youBackBefore = 0, tKey = 0.5, keyLbl = '';
+  const yourAttack = (t0, opts = {}) => {   // your offensive answers, launched at t0
+    const kind = (a === 'fleche' || a === 'fleche6') ? 'fleche' : 'lunge';
+    if(a === 'feint'){ P.you.blade.push({t:t0 - 0.26, mode:'feint'}); say(t0 - 0.26, 'You feint to draw her parry.'); P.you.blade.push({t:t0 - 0.06, mode:'disengage'}); }
+    if(a === 'beat'){ P.you.blade.push({t:t0 - 0.1, mode:'beat'}); say(t0 - 0.1, 'You beat her blade.'); }
+    if(a === 'coupe'){ P.you.blade.push({t:t0 - 0.06, mode:'coupe'}); say(t0 - 0.06, 'You cut over her blade.'); }
+    if(a === 'second') {}
+    const target = opts.target || (a === 'low' ? 'low' : a === 'intoPrep' ? 'arm' : 'chest');
+    P.you.att = {kind, t0, dur:DUR[kind], target, oppos: a === 'fleche6', travel: kind === 'fleche' ? 1.0 : 0.6};
+    say(t0, {straight:'You lunge straight.', feint:'You disengage and lunge.', beat:'You lunge off the beat.', fleche:'You flèche straight.', fleche6:'You leave off-tempo: flèche with her blade closed in six.',
+      intoPrep:'You hit into her step, to the arm.', low:'You attack under her hand.', coupe:'You finish the coupé.'}[a] || 'You attack.');
+  };
+  const parryRiposte = (who, F, line, tArr, prefix) => {   // parry an arrival at tArr, then riposte
+    P[who].blade.push({t:tArr - 0.06, mode:'parry', line});
+    P[who].att = {kind:'ext', t0:tArr + 0.02, dur:0.2, target:'chest', travel:0.15, riposte:true};
+    say(tArr - 0.06, `${prefix} parry ${line}.`); say(tArr + 0.02, `${prefix === 'You' ? 'You' : herName} ripostes.`.replace('You ripostes', 'You riposte'));
+  };
+  if(herOff){
+    let t = 0.35; const stepStarts = [];
+    for(let i = 0; i < nSteps; i++){ P.her.moves.push({k:'step', t0:t, l:stepLen, dur:Math.min(0.34, tempo*0.8)}); stepStarts.push(t); say(t, i === 0 ? `${herName} steps in${herBig ? ' with a big step' : ''}.` : 'Another step in.'); t += tempo; }
+    const tH = nSteps ? t : 0.5, hKind = herFleche ? 'fleche' : 'lunge';
+    if(type === 'beatAtk'){ P.her.blade.push({t:tH - 0.1, mode: /take|prise|six/.test(words) ? 'take' : 'beat'}); say(tH - 0.1, /take|prise|six/.test(words) ? 'She takes your blade.' : 'She beats your blade.'); }
+    if(type === 'compound'){ P.her.blade.push({t:tH - 0.3, mode:'feint'}); say(tH - 0.3, 'She feints first.'); P.her.blade.push({t:tH - 0.06, mode:'disengage'}); }
+    P.her.att = {kind:hKind, t0:tH, dur:DUR[hKind], target: type === 'flick' ? 'arm' : 'chest', flick: type === 'flick', travel: hKind === 'fleche' ? 1.0 : 0.6};
+    say(tH, herFleche ? 'She flèches.' : type === 'flick' ? 'She lunges with a flick.' : 'She lunges.');
+    const hArr = tH + DUR[hKind]; tKey = tH; keyLbl = 'She launches';
+    if(ATTACKS.has(a)){
+      const last = stepStarts.length ? stepStarts[stepStarts.length - 1] : tH - 0.2;
+      if(a === 'intoPrep'){ yourAttack(last + 0.06); tKey = last; keyLbl = 'Her last step'; }
+      else yourAttack(a === 'fleche6' ? tH - 0.12 : tH + 0.02);
+    } else if(a === 'counter'){ P.you.att = {kind:'ext', t0:tH + 0.04, dur:DUR.ext, target:'arm', travel:0}; say(tH + 0.04, 'You extend to her arm: stop-hit.'); }
+    else if(a === 'parry4' || a === 'parry6'){ P.you.moves.push({k:'step', t0:tH, l:-0.25, dur:0.28}); say(tH, 'You give a little ground.'); parryRiposte('you', YOU, a === 'parry4' ? 4 : 6, hArr, 'You'); }
+    else if(a === 'retreat'){ P.you.moves.push({k:'step', t0:tH - 0.04, l:-0.5, dur:0.34}); say(tH - 0.04, 'You step back out of reach.'); }
+    else if(a === 'second'){
+      const tf = tH - 0.5; P.you.moves.push({k:'lunge', t0:tf, travel:0.18, dur:0.2}, {k:'recover', t0:tf + 0.22, dur:0.2}); P.you.blade.push({t:tf, mode:'feint'}, {t:tf + 0.24, mode:'guard'}); youBackBefore -= 0.0;
+      say(tf, 'You fake a half-lunge to draw her attack.'); parryRiposte('you', YOU, 4, hArr, 'You');
+    }
+  } else {
+    const tY = 0.85; P.you.moves.push({k:'step', t0:0.3, l:0.35, dur:0.32}); say(0.3, 'You step in.'); D += 0.0;
+    const waiting = !ATTACKS.has(a) && a !== 'second';
+    if(type === 'line') { P.her.blade.push({t:0, mode:'line'}); say(0, 'Her point is in line.'); }
+    if(waiting){
+      P.you.moves.push({k:'step', t0:0.9, l:-0.35, dur:0.32}); P.her.moves.push({k:'step', t0:0.5, l:0.2, dur:0.3}, {k:'step', t0:1.0, l:-0.2, dur:0.3});
+      say(0.9, 'You wait for her action. She waits for yours.'); tKey = 0.9; keyLbl = 'Both wait';
+    } else {
+      let yArr;
+      if(a === 'second'){
+        P.you.moves.push({k:'lunge', t0:tY, travel:0.2, dur:0.2}, {k:'recover', t0:tY + 0.3, dur:0.22}); P.you.blade.push({t:tY, mode:'feint'}, {t:tY + 0.2, mode:'guard'}); say(tY, 'You fake a half-lunge to draw her action.');
+        yArr = tY + 0.2; tKey = tY; keyLbl = 'Your fake';
+      } else { yourAttack(tY); yArr = tY + P.you.att.dur; tKey = tY; keyLbl = 'You launch'; }
+      if(type === 'counter'){ P.her.att = {kind:'ext', t0:tY + 0.05, dur:DUR.ext, target:'arm', travel:0}; say(tY + 0.05, 'She counter-attacks to your arm.'); }
+      else if(type === 'parryRip' || type === 'parryCounter'){ P.her.blade.push({t:yArr - 0.06, mode:'parry', line:herLine}); P.her.att = {kind:'ext', t0:yArr + 0.02, dur:0.2, target:'chest', travel:0.15, riposte:true}; say(yArr - 0.06, `She parries ${herLine}.`); say(yArr + 0.02, 'She ripostes.'); }
+      else if(type === 'retreat'){ P.her.moves.push({k:'step', t0:tY - 0.02, l:-0.55, dur:0.34}); say(tY - 0.02, 'She steps back out of reach.'); }
+      else if(type === 'line'){ P.her.att = {kind:'ext', t0:tY, dur:0.25, target:'chest', travel:0, line:true}; }
+      if(a === 'second' && P.her.att){ const hA = P.her.att.t0 + P.her.att.dur; parryRiposte('you', YOU, 4, hA, 'You'); }
+      else if(a === 'second' && !P.her.att){ say(tY + 0.3, 'Nothing to draw: she just steps away.'); }
+    }
+  }
+  // the result decides which attempts land
+  const yHit = r === 'you' || r === 'double', hHit = r === 'them' || r === 'double';
+  const lastT = () => Math.max(1.0, ...['you','her'].map(w => P[w].att ? P[w].att.t0 + P[w].att.dur : 0), ...beats.map(b => b[0]));
+  if(yHit && !P.you.att){ const t0 = lastT() + 0.05; P.you.att = {kind:'lunge', t0, dur:DUR.lunge, target:'chest', travel:0.6}; say(t0, 'You finish with a lunge.'); }
+  if(hHit && !P.her.att){ const t0 = lastT() + 0.05; P.her.att = {kind:'lunge', t0, dur:DUR.lunge, target:'chest', travel:0.6}; say(t0, 'She finishes with a lunge.'); }
+  if(r === 'double' && P.you.att && P.her.att){   // both lights: arrivals within the double window
+    const ya = P.you.att.t0 + P.you.att.dur, ha = P.her.att.t0 + P.her.att.dur;
+    if(Math.abs(ya - ha) > 0.03){ const late = ya > ha ? P.her.att : P.you.att; late.t0 += Math.abs(ya - ha) - 0.01; }
+  }
+  for(const w of ['you','her']){ const at2 = P[w].att; if(!at2) continue; const other = w === 'you' ? P.her : P.you;
+    const hit = w === 'you' ? yHit : hHit;
+    at2.outcome = hit ? 'hit' : (other.blade.some(x => x.mode === 'parry' || x.mode === 'take' || x.mode === 'beat') || (other.att && other.att.oppos) ? 'miss' : 'short');
+    if(extra && extra[w]) at2.travel += extra[w];
+    if(extra && extra.arm[w] && at2.target === 'chest') at2.target = 'arm'; }
+  // when someone falls short the defender keeps the distance
+  let touch = null; const arr = w => P[w].att ? P[w].att.t0 + P[w].att.dur : Infinity;
+  if(r === 'you') touch = {t:arr('you'), who:'you'}; else if(r === 'them') touch = {t:arr('her'), who:'her'}; else if(r === 'double') touch = {t:Math.max(arr('you'), arr('her')), who:'both'};
+  if(touch) say(touch.t, r === 'double' ? 'Both lights: double.' : r === 'you' ? 'Touch: you.' : `Touch: ${herName}.`);
+  else { const t = Math.min(lastT(), Math.max(...['you','her'].map(w => P[w].att ? arr(w) : 0), 1.0)); say(t, 'No touch.'); }
+  marks.push([tKey, keyLbl]); if(touch) marks.push([touch.t, r === 'double' ? 'Double' : 'Touch']);
+  const dur = (touch ? touch.t : lastT()) + 0.6;
+  const herSteps = P.her.moves.filter(x => x.k === 'step' && x.l > 0 && x.t0 < tKey).reduce((s, x) => s + x.l, 0);
+  const youSteps = P.you.moves.filter(x => x.k === 'step' && x.t0 < tKey).reduce((s, x) => s + x.l, 0);
+  const closer = extra ? extra.closer : 0, G0 = clamp(D - closer + herSteps + youSteps, 1.2, 6.5);
+  beats.sort((x, y) => x[0] - y[0]);
+  return {P, beats, marks, dur, touch, G0, tKey, D, closer};
+}
+// Reach check: a touch that must land needs arm and blade to get there. In order: a longer lunge (up to a
+// real lunge's length), the arm instead of the body (the closer target in épée), then a closer start.
+const MAXTRAVEL = {lunge:0.95, fleche:1.4, ext:0.45};
+function build(spec, opt){
+  const extra = {you:0, her:0, arm:{you:false, her:false}, closer:0}; let out;
+  for(let iter = 0; iter < 14; iter++){
+    out = buildOnce(spec, opt, extra);
+    let again = false;
+    for(const w of ['you','her']){ const A = out.plan.P[w].att; if(!A || A.outcome !== 'hit') continue;
+      const F = w === 'you' ? YOU : HER, O = w === 'you' ? HER : YOU, T = out.T[w], TO = out.T[w === 'you' ? 'her' : 'you'], ta = A.t0 + A.dur;
+      const short = len(sub(targetOf(O, TO, ta, A.target), shoulderOf(F, T, ta))) - (ARM(F) + BLADE)*0.96;
+      if(short <= 0.01) continue;
+      again = true;
+      const room = MAXTRAVEL[A.kind] - A.travel;
+      if(room > 0.02) extra[w] += Math.min(room, short + 0.02);
+      else if(A.target === 'chest' && !extra.arm[w]) extra.arm[w] = true;
+      else extra.closer += short + 0.02;
+    }
+    // no collision: front feet stay at least 0.45 m apart until the touch (0.25 m for a double)
+    const end = out.plan.touch ? out.plan.touch.t : out.plan.dur - 0.6;
+    let minGap = 9; for(let t = 0; t <= end + 1e-6; t += 0.02) minGap = Math.min(minGap, ev(out.T.her.ffx, t) - ev(out.T.you.ffx, t));
+    const minOk = opt.r === 'double' ? 0.25 : 0.45;   // two lunges that both land end close together
+    if(!again && minGap < minOk){
+      const deficit = minOk - minGap + 0.02, cand = ['you','her'].filter(w => { const A = out.plan.P[w].att; return A && A.outcome !== 'hit' && A.travel > 0.15; });
+      if(cand.length) cand.forEach(w => { extra[w] -= Math.min(deficit/cand.length*1.3, out.plan.P[w].att.travel - 0.1); });
+      else extra.closer -= deficit;
+      again = true;
+    }
+    if(!again) break;
+  }
+  return out;
+}
+function buildOnce(spec, opt, extra){
+  const pl = plan(spec, opt, extra), P = pl.P;
+  const T = {you: newTracks(YOU, -pl.G0/2 - 0.38*YOU.s), her: newTracks(HER, pl.G0/2 + 0.38*HER.s)};
+  // 1. bodies
+  for(const w of ['you','her']){ const F = w === 'you' ? YOU : HER, Tw = T[w];
+    const acts = P[w].moves.map(x => ({...x}));
+    if(P[w].att){ const A = P[w].att; if(A.kind === 'fleche') acts.push({k:'fleche', t0:A.t0, travel:A.travel, dur:A.dur}); else acts.push({k:'lunge', t0:A.t0, travel:A.kind === 'ext' ? A.travel : A.travel, dur:A.dur}); }
+    acts.sort((x, y) => x.t0 - y.t0).forEach(x => { if(x.k === 'step') step(F, Tw, x.t0, x.l, x.dur); if(x.k === 'lunge') lunge(F, Tw, x.t0, x.travel, x.dur); if(x.k === 'fleche') fleche(F, Tw, x.t0, x.travel, x.dur); if(x.k === 'recover') recover(F, Tw, x.t0, x.dur); });
+  }
+  // 2. blades: guard on the opponent at every body key, then actions
+  const bladeFor = (w) => {
+    const F = w === 'you' ? YOU : HER, O = w === 'you' ? HER : YOU, Tw = T[w], To = T[w === 'you' ? 'her' : 'you'], A = P[w].att;
+    const acts = P[w].blade.slice().sort((x, y) => x.t - y.t), line0 = acts.find(x => x.mode === 'line');
+    const g = t => line0 ? reachB(F, Tw, t, add(targetOf(O, To, t, 'chest'), [-F.dir*0.35, 0, 0])) : guardB(F, Tw, t, targetOf(O, To, t, 'chest'));
+    const firstAct = Math.min(acts.length ? acts[0].t : 9, A ? A.t0 : 9);
+    for(let t = 0; t < firstAct - 0.02; t += 0.1) bladeKey(Tw, t, g(t));
+    bladeKey(Tw, Math.max(0, firstAct - 0.02), g(Math.max(0, firstAct - 0.02)));
+    acts.forEach(x => {
+      if(x.mode === 'feint'){ const tg = targetOf(O, To, x.t + 0.12, 'chest'), sp = shoulderOf(F, Tw, x.t + 0.12), hand = add(sp, [F.dir*0.5*F.s, -0.12, 0]); const bd = norm(sub(tg, hand)); bladeKey(Tw, x.t + 0.12, {tip: add(hand, mul(bd, BLADE)), bd}); }
+      if(x.mode === 'disengage'){ const o = handB(F, Tw, x.t, [0.42, -0.2, -0.05], [0.8, -0.35, 0.3]); bladeKey(Tw, x.t, o); }
+      if(x.mode === 'guard'){ bladeKey(Tw, x.t, g(x.t)); }
+      if(x.mode === 'beat' || x.mode === 'take'){ const tc = x.t + 0.06; bladeKey(Tw, x.t, g(x.t)); bladeKey(Tw, tc, contactB(F, Tw, tc, onBlade(O, To, tc, 0.7, F, Tw), x.mode === 'take' ? 0.1 : -0.04)); bladeKey(Tw, tc + 0.06, handB(F, Tw, tc + 0.06, [0.38, -0.16, x.mode === 'take' ? 0.12 : -0.08], [1, 0.02, x.mode === 'take' ? 0.1 : -0.1])); }
+      if(x.mode === 'coupe'){ bladeKey(Tw, x.t, handB(F, Tw, x.t, [0.3, -0.1, 0], [0.35, 0.93, 0])); }
+      if(x.mode === 'parry'){ const pr = PARRY[x.line] || PARRY[4]; bladeKey(Tw, x.t - 0.08, g(x.t - 0.08)); bladeKey(Tw, x.t, handB(F, Tw, x.t, pr[0], pr[1])); bladeKey(Tw, x.t + 0.06, handB(F, Tw, x.t + 0.06, pr[0], pr[1])); }
+    });
+    if(A){
+      const ta = A.t0 + A.dur, tg = targetOf(O, To, ta, A.target);
+      const last = acts.length ? acts[acts.length - 1].t : 0;
+      if(A.t0 > last + 0.15) bladeKey(Tw, A.t0, g(A.t0));
+      let end;
+      if(A.outcome === 'hit') end = reachB(F, Tw, ta, tg);
+      else if(A.outcome === 'miss') end = reachB(F, Tw, ta, add(tg, [F.dir*0.15, 0.08, -RIGHT(F)*0.42]));   // deflected past the target
+      else { const sp = shoulderOf(F, Tw, ta), dirv = norm(sub(tg, sp)), reachLen = Math.min(len(sub(tg, sp)) - 0.3, ARM(F) + BLADE*0.9); end = {tip: add(sp, mul(dirv, reachLen)), bd: dirv}; }
+      if(A.oppos){ const o = handB(F, Tw, A.t0 + A.dur*0.5, [0.45, -0.06, 0.14], [1, 0.05, -0.08]); bladeKey(Tw, A.t0 + A.dur*0.5, o); }
+      if(A.flick){ bladeKey(Tw, A.t0 + A.dur*0.6, handB(F, Tw, A.t0 + A.dur*0.6, [0.4, 0.05, 0.05], [0.4, 0.9, 0.1])); }
+      bladeKey(Tw, ta, end); bladeKey(Tw, ta + 0.8, end.tip ? {tip: end.tip, bd: end.bd} : end);
+    } else { const tl = (acts.length ? acts[acts.length - 1].t : 0) + 0.2; for(let t = tl; t < pl.dur + 0.2; t += 0.15) bladeKey(Tw, t, g(t)); }
+  };
+  // the defender's blade is placed first when the other fencer's beat or take needs it
+  const needsHer = P.you.blade.some(x => x.mode === 'beat' || x.mode === 'take');
+  if(needsHer){ bladeFor('her'); bladeFor('you'); } else { bladeFor('you'); bladeFor('her'); }
+  for(const F of [T.you, T.her]) for(const k in F) sortT(F[k]);
+  return {T, plan:pl};
+}
+function bladeKey(T, t, o){ key(T.tip, t, o.tip); key(T.bd, t, o.bd); }
+
+/* ---------------- Three.js scene ---------------- */
+const canvas = $('#c'), stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xececec);
+const camera = new THREE.PerspectiveCamera(38, 16/9, 0.05, 100);
+const controls = new OrbitControls(camera, canvas); controls.enabled = false; controls.target.set(0,1,0); controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9a9a9a, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(2, 6, 4); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left:-6, right:6, top:4, bottom:-4, near:0.5, far:20});
+scene.add(sun);
+
+const mat = c => new THREE.MeshStandardMaterial({color:c, roughness:0.75, metalness:0});
+// floor, piste, lines
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), mat(0xdedede)); floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
+const piste = new THREE.Mesh(new THREE.BoxGeometry(14, 0.03, 1.6), mat(0xb4b4b4)); piste.position.y = 0.015; piste.receiveShadow = true; scene.add(piste);
+const runoff = new THREE.Mesh(new THREE.BoxGeometry(18, 0.02, 1.6), mat(0xc8c8c8)); runoff.position.y = 0.01; runoff.receiveShadow = true; scene.add(runoff);
+function line(x, w){ const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.032, 1.6), mat(0xffffff)); m.position.set(x, 0.017, 0); m.receiveShadow = true; scene.add(m); }
+line(0, 0.05); line(-2, 0.04); line(2, 0.04); line(-7, 0.05); line(7, 0.05);
+for(const sgn of [-1,1]){ const w = new THREE.Mesh(new THREE.BoxGeometry(2, 0.031, 1.6), mat(0x9a9a9a)); w.position.set(sgn*6, 0.016, 0); w.receiveShadow = true; scene.add(w); }
+
+function capsule(r, L, m){ const g = new THREE.CapsuleGeometry(r, L, 6, 12); const o = new THREE.Mesh(g, m); o.castShadow = true; scene.add(o); return o; }
+function makeFencer(F){
+  const k = mat(F.kit), dark = mat(F.mask), steel = new THREE.MeshStandardMaterial({color:0x8a8a8a, roughness:0.35, metalness:0.7});
+  const s = F.s, L = F.L;
+  const o = {
+    thighF:capsule(.075*s, L.thigh, k), shinF:capsule(.06*s, L.shin, k), thighB:capsule(.075*s, L.thigh, k), shinB:capsule(.06*s, L.shin, k),
+    torso:capsule(.13*s, L.torso*0.75, k), pelvis:new THREE.Mesh(new THREE.SphereGeometry(.13*s, 16, 12), k),
+    uaW:capsule(.05*s, L.ua, k), faW:capsule(.045*s, L.fa, k), uaB:capsule(.05*s, L.ua, k), faB:capsule(.045*s, L.fa, k),
+    head:new THREE.Mesh(new THREE.SphereGeometry(.115*s, 20, 16), k), mask:new THREE.Mesh(new THREE.SphereGeometry(.112*s, 20, 16), dark),
+    glove:new THREE.Mesh(new THREE.SphereGeometry(.05*s, 12, 10), F.key==='you' ? mat(0xf0f0f0) : mat(0x222222)),
+    blade:new THREE.Mesh(new THREE.CylinderGeometry(.004, .008, BLADE, 8), steel),
+    guard:new THREE.Mesh(new THREE.SphereGeometry(.065, 20, 10, 0, Math.PI*2, 0, Math.PI/2.4), steel),
+    footF:new THREE.Mesh(new THREE.BoxGeometry(.27*s, .07, .1*s), dark), footB:new THREE.Mesh(new THREE.BoxGeometry(.27*s, .07, .1*s), dark)
+  };
+  for(const key of ['pelvis','head','mask','glove','blade','guard','footF','footB']){ o[key].castShadow = true; scene.add(o[key]); }
+  o.guard.material.side = THREE.DoubleSide;
+  return o;
+}
+const meshes = {you: makeFencer(YOU), her: makeFencer(HER)};
+const Y = new THREE.Vector3(0,1,0), tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
+function seg(m, P, Q){
+  const d = sub(Q, P), l = len(d) || 1;
+  m.position.set((P[0]+Q[0])/2, (P[1]+Q[1])/2, (P[2]+Q[2])/2);
+  m.quaternion.setFromUnitVectors(Y, tmpV.set(d[0]/l, d[1]/l, d[2]/l));
+}
+function ik(A, C, L1, L2, pole){
+  const d = sub(C, A); let dist = len(d); const u = norm(d), stretch = dist/(L1+L2);
+  dist = clamp(dist, Math.abs(L1-L2)+1e-3, L1+L2-1e-3);
+  const ca = clamp((L1*L1 + dist*dist - L2*L2)/(2*L1*dist), -1, 1), sa = Math.sqrt(1 - ca*ca);
+  const pu = pole[0]*u[0] + pole[1]*u[1] + pole[2]*u[2];
+  const w = norm(sub(pole, mul(u, pu)));
+  return {B: add(A, add(mul(u, ca*L1), mul(w, sa*L1))), C: add(A, mul(u, dist)), stretch};
+}
+let maxStretch = 0;
+function poseFencer(F, T, t){
+  const o = meshes[F.key], s = F.s, L = F.L, d = F.dir;
+  const hx = ev(T.hx,t), hy = ev(T.hy,t), lean = ev(T.lean,t), barm = ev(T.barm,t);
+  const H = [hx, hy, 0], neck = [hx + d*Math.sin(lean)*L.torso, hy + Math.cos(lean)*L.torso, 0];
+  o.pelvis.position.set(...H); seg(o.torso, H, neck);
+  const head = add(neck, [d*0.03*s, 0.17*s, 0]);
+  o.head.position.set(...head); o.mask.position.set(...add(head, [d*0.03*s, 0, 0]));
+  // legs
+  const hipF = [hx + d*0.04*s, hy, d*0.08*s], hipB = [hx - d*0.04*s, hy, -d*0.08*s];
+  const FF = [ev(T.ffx,t), 0.07 + ev(T.ffy,t), d*0.1*s], BF = [ev(T.bfx,t), 0.07 + ev(T.bfy,t), -d*0.13*s];
+  const kF = ik(hipF, FF, L.thigh, L.shin, [d, 0.25, 0]), kB = ik(hipB, BF, L.thigh, L.shin, [d*0.6, 0.2, -d*0.6]);
+  seg(o.thighF, hipF, kF.B); seg(o.shinF, kF.B, kF.C); seg(o.thighB, hipB, kB.B); seg(o.shinB, kB.B, kB.C);
+  o.footF.position.set(FF[0] + d*0.06*s, 0.035, FF[2]); o.footF.position.y = 0.035 + ev(T.ffy,t); o.footF.rotation.set(0,0,0);
+  o.footB.position.set(BF[0], 0.035 + ev(T.bfy,t), BF[2]); o.footB.rotation.set(0, Math.PI/2, 0);
+  // weapon arm and blade
+  const S = [hx + d*(Math.sin(lean)*L.torso + 0.06*s), hy + Math.cos(lean)*L.torso - 0.05*s, d*0.13*s];
+  const tip = ev(T.tip,t), bd = norm(ev(T.bd,t)), handT = sub(tip, mul(bd, BLADE));
+  const a = ik(S, handT, L.ua, L.fa, [0, -1, d*0.5]); maxStretch = Math.max(maxStretch, a.stretch);
+  seg(o.uaW, S, a.B); seg(o.faW, a.B, a.C);
+  const hand = a.C, realTip = add(hand, mul(bd, BLADE));
+  o.glove.position.set(...hand); seg(o.blade, hand, realTip);
+  o.guard.position.set(...add(hand, mul(bd, 0.03))); o.guard.quaternion.setFromUnitVectors(Y, tmpV.set(-bd[0], -bd[1], -bd[2]));
+  // back arm: raised behind in guard, thrown back on the lunge
+  const SB = [hx + d*(Math.sin(lean)*L.torso - 0.06*s), hy + Math.cos(lean)*L.torso - 0.05*s, -d*0.13*s];
+  const e0 = add(SB, [-d*0.2*s, 0.02, -d*0.04]), h0 = add(e0, [d*0.02, 0.25*s, 0]);
+  const e1 = add(SB, [-d*0.28*s, -0.06, -d*0.02]), h1 = add(SB, [-d*0.55*s, -0.12*s, -d*0.03]);
+  const eB = add(e0, mul(sub(e1, e0), barm)), hB = add(h0, mul(sub(h1, h0), barm));
+  seg(o.uaB, SB, eB); seg(o.faB, eB, hB);
+  return {head, tip: realTip, ff: FF[0], hx};
+}
+
+// touch marker
+const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.014, 8, 32), new THREE.MeshBasicMaterial({color:0x000000, depthTest:false}));
+ring.renderOrder = 10;
+ring.visible = false; scene.add(ring);
+const ring2 = ring.clone(); scene.add(ring2);
+
+/* ---------------- State, camera, UI ---------------- */
+const st = {i:0, B:null, t:0, playing:false, speed:0.5, cam:'side', pausedKey:false};
+const camGoal = {pos:new THREE.Vector3(0,1.55,5.4), look:new THREE.Vector3(0,1,0)};
+const camLook = new THREE.Vector3(0,1,0);
+const cur = () => SPEC.options[st.i];
+function camTarget(info){
+  const mid = (info.you.hx + info.her.hx)/2;
+  if(st.cam==='side'){ camGoal.pos.set(mid, 1.55, 5.2); camGoal.look.set(mid, 0.95, 0); }
+  if(st.cam==='you'){ camGoal.pos.set(info.you.hx - 1.25, 1.72, 0.75); camGoal.look.set(info.her.hx, 1.1, -0.05); }
+  if(st.cam==='top'){ camGoal.pos.set(mid, 6.2, 0.6); camGoal.look.set(mid, 0, 0); }
+}
+const SYMS = {you:'●', them:'✕', double:'◐', none:'–'};
+function renderHead(){
+  const b = SPEC.branch;
+  $('#title').textContent = `${SPEC.opp || 'Her'} in 3D`;
+  $('#sub').textContent = `${SPEC.opp || 'She'} ${String(b.side || '').toLowerCase() === 'defends' ? 'defends with' : 'attacks with'}: ${b.label}${b.sub ? ' (' + b.sub + ')' : ''}. ${SPEC.from ? 'From your bout ' + SPEC.from + '. ' : ''}Compare your answers.`;
+  $('#herLamp').textContent = SPEC.opp || 'Her'; tags.her.textContent = SPEC.opp || 'Her';
+  $('#scen').innerHTML = SPEC.options.map((o, i) => `<button type="button" data-i="${i}" class="${i===st.i?'on':''}" aria-pressed="${i===st.i}"><small>${esc(o.role || '')}</small><b>${esc(o.label)}</b><span class="r">${SYMS[o.r] || ''} ${WORD[o.r] || ''}</span></button>`).join('');
+}
+function renderInfo(){
+  const s = st.B.plan, o = cur(), m = SPEC.meas || {};
+  $('#t').max = s.dur;
+  $('#marks').innerHTML = s.marks.map(([t, lbl], i) => { const p = t/s.dur*100; const cls = p > 80 ? 'r' : p < 8 ? 'l' : ''; return `<span class="mk ${cls} ${i%2 ? 'lo' : ''}" style="left:${p}%">${esc(lbl)}</span>`; }).join('');
+  $('#beats').innerHTML = s.beats.map(([t, txt]) => `<li data-t="${t}"><time>${t.toFixed(2)}</time><span>${esc(txt)}</span></li>`).join('');
+  $('#res').innerHTML = `<span class="big">${WORD[o.r]}</span><span class="pill ${o.src==='exp'?'k':''}">${SRC_TXT[o.src] || ''}</span>${o.evidence ? `<span class="pill">${esc(o.evidence)}</span>` : ''}`;
+  $('#why').textContent = o.why || '';
+  const meas = (v, f, what) => typeof v === 'number' ? `<span>${what} <b>${f(v)}</b> (measured${m.n ? ', ' + m.n + ' exchange' + (m.n === 1 ? '' : 's') : ''})</span>` : '';
+  $('#params').innerHTML = [meas(m.dist, v => '≈ ' + v.toFixed(2) + ' m', 'Distance at launch'), meas(m.stepLen, v => '≈ ' + v.toFixed(2) + ' m', 'Her step'), meas(m.tempo, v => v.toFixed(2) + ' s', 'Her step tempo')].join('')
+    || `<span>Distance at launch <b>${s.D.toFixed(2)} m</b> (default: not measured in a bout yet)</span>`;
+  if(s.closer > 0.05) $('#params').innerHTML += `<span>Started <b>${s.closer.toFixed(2)} m</b> closer than that so the touch can land</span>`;
+}
+function select(i){
+  st.i = i; st.B = build(SPEC, cur()); st.t = 0; st.playing = false; st.pausedKey = false; maxStretch = 0;
+  renderHead(); renderInfo(); updatePlay();
+}
+function updatePlay(){ $('#play').textContent = st.playing ? 'Pause' : (st.t >= st.B.plan.dur - 1e-3 ? 'Replay' : 'Play'); }
+
+const tags = {you: document.createElement('span'), her: document.createElement('span')};
+tags.you.className = tags.her.className = 'tag3d'; tags.you.textContent = 'You';
+$('#tags').append(tags.you, tags.her);
+function placeTag(el, p){
+  tmpV.set(p[0], p[1] + 0.3, p[2]).project(camera);
+  const r = stage.getBoundingClientRect();
+  el.style.left = ((tmpV.x + 1)/2 * r.width) + 'px'; el.style.top = ((1 - tmpV.y)/2 * r.height) + 'px';
+  el.hidden = tmpV.z > 1;
+}
+function frame(){
+  const s = st.B.plan, t = st.t;
+  const you = poseFencer(YOU, st.B.T.you, t), her = poseFencer(HER, st.B.T.her, t), info = {you, her};
+  const lit = s.touch && t >= s.touch.t;
+  $('#lampYou').classList.toggle('on', !!lit && (s.touch.who==='you' || s.touch.who==='both'));
+  $('#lampHer').classList.toggle('on', !!lit && (s.touch.who==='her' || s.touch.who==='both'));
+  const pulse = lit ? 1 + 0.5*Math.min(1, (t - s.touch.t)/0.15) : 1;
+  ring.visible = !!lit && s.touch.who !== 'her'; ring2.visible = !!lit && s.touch.who !== 'you';
+  if(ring.visible){ ring.position.set(...you.tip); ring.scale.setScalar(pulse); ring.lookAt(camera.position); }
+  if(ring2.visible){ ring2.position.set(...her.tip); ring2.scale.setScalar(pulse); ring2.lookAt(camera.position); }
+  let c = s.beats[0]; for(const b of s.beats) if(t >= b[0] - 1e-6) c = b;
+  $('#capText').textContent = c ? c[1] : '';
+  document.querySelectorAll('#beats li').forEach(li => li.classList.toggle('now', c && +li.dataset.t === c[0]));
+  $('#gap').textContent = `gap ${Math.max(0, her.ff - you.ff).toFixed(2)} m between front feet`;
+  $('#clock').textContent = t.toFixed(2) + ' s'; $('#t').value = t;
+  if(st.cam !== 'free'){ camTarget(info); camera.position.lerp(camGoal.pos, 0.12); camLook.lerp(camGoal.look, 0.12); camera.lookAt(camLook); } else controls.update();
+  renderer.render(scene, camera);
+  placeTag(tags.you, you.head); placeTag(tags.her, her.head);
+}
+function resize(){ const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage);
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  if(st.playing){
+    const prev = st.t, k = st.B.plan.tKey; st.t = Math.min(st.B.plan.dur, st.t + dt*st.speed);
+    if($('#pauseKey').checked && !st.pausedKey && prev < k && st.t >= k){ st.t = k; st.playing = false; st.pausedKey = true; }
+    if(st.t >= st.B.plan.dur) st.playing = false;
+    if(!st.playing) updatePlay();
+  }
+  frame(); requestAnimationFrame(loop);
+}
+$('#scen').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if(b && +b.dataset.i !== st.i) select(+b.dataset.i); });
+$('#play').addEventListener('click', () => { if(st.t >= st.B.plan.dur - 1e-3){ st.t = 0; st.pausedKey = false; } st.playing = !st.playing; updatePlay(); });
+$('#restart').addEventListener('click', () => { st.t = 0; st.pausedKey = false; st.playing = true; updatePlay(); });
+$('#t').addEventListener('input', e => { st.t = +e.target.value; st.playing = false; st.pausedKey = st.t >= st.B.plan.tKey; updatePlay(); });
+$('#speed').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; st.speed = +b.dataset.v; document.querySelectorAll('#speed button').forEach(x => x.classList.toggle('on', x===b)); });
+$('#cam').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; st.cam = b.dataset.v; document.querySelectorAll('#cam button').forEach(x => x.classList.toggle('on', x===b)); controls.enabled = st.cam === 'free'; if(controls.enabled) controls.target.copy(camLook); });
+document.addEventListener('keydown', e => { if(e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') return; if(e.code === 'Space'){ e.preventDefault(); $('#play').click(); } });
+window.addEventListener('hashchange', () => location.reload());
+select(0); resize();
+camera.position.copy(camGoal.pos); camera.lookAt(camLook);
+window.__3dReady = true; window.__maxStretch = () => maxStretch;
+window.__seek = t => { st.t = t; st.playing = false; frame(); };
+window.__select = i => select(i);
+window.__plan = () => ({beats: st.B.plan.beats, touch: st.B.plan.touch, dur: st.B.plan.dur, G0: st.B.plan.G0, closer: st.B.plan.closer});
+window.__feet = t => { const y = poseFencer(YOU, st.B.T.you, t), h = poseFencer(HER, st.B.T.her, t); return h.ff - y.ff; };
+window.__tipGap = t => { const T = st.B.T; const pose = w => ({tip: ev(T[w].tip, t)}); return {you: pose('you').tip, her: pose('her').tip}; };
+// test hook: how far each landing touch is from its target when the lamp lights
+window.__check = () => { const P = st.B.plan.P, out = {};
+  for(const w of ['you','her']){ const A = P[w].att; if(!A) continue; const F = w === 'you' ? YOU : HER, O = w === 'you' ? HER : YOU, ta = A.t0 + A.dur;
+    const pz = poseFencer(F, st.B.T[w], ta); poseFencer(O, st.B.T[w === 'you' ? 'her' : 'you'], ta);
+    out[w] = {outcome:A.outcome, miss: len(sub(pz.tip, targetOf(O, st.B.T[w === 'you' ? 'her' : 'you'], ta, A.target)))}; }
+  return out; };
+requestAnimationFrame(loop);
+</script>
+
+</body></html>

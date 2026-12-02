@@ -633,6 +633,7 @@ function renderCell(){
     <div><span class="tag ${src==='exp'?'k':''}">${SRC_TXT[src]}</span> <span class="tag">${verdict(f, b, a)}</span></div>
     ${evHTML(f, b, a)}
     ${others ? `<div class="muted" style="font-size:13.5px">${others}</div>` : ''}
+    ${show3d(scenarioHref(f, b.key, [[a, 'This answer'], ...rankedBest(f, b.key, a).map(x => [x, 'Best on her card'])], null))}
     <div class="row">${mine ? '<span class="muted">This is your answer in the tree.</span>' : `<button class="btn" type="button" data-use="1">Use as my answer to ${esc(b.label.toLowerCase())}</button>`}</div></div>`;
 }
 function evHTML(f, b, a){
@@ -837,6 +838,26 @@ function cardLine(f, bkey, a){
   const r = res(f, br, a), src = srcOf(r);
   return `Her card: ${ansName(a)} against ${esc(br.label.toLowerCase())} gives <b>${WORD[r.r].toLowerCase()}</b> <span class="tag ${src==='exp'?'k':''}">${SRC_SHORT[src]}</span> <button type="button" class="btn o" style="padding:1px 8px;font-size:12px" data-l1="${esc(f.id)}|${esc(bkey)}|${a}">See in Level 1</button>`;
 }
+/* ---------- Links to a scripted 3D replay (3d/scenario.html) ---------- */
+// Measured distance and steps for one of her actions: this bout, else every tagged bout of hers.
+function measFor(fid, bkey, bout){
+  const pool = (bout ? [bout] : Object.values(BOUTS).filter(b => b && b.fencerId===fid)).flatMap(b => (b.tags || []).filter(x => x.branchKey===bkey && x.meas));
+  const m = k => pool.map(x => x.meas[k]).filter(v => typeof v === 'number' && !isNaN(v)), out = {n:pool.length};
+  for(const k of ['dist','stepLen','tempo','steps']){ const v = m(k); if(v.length) out[k] = avg(v); }
+  return out;
+}
+function scenarioHref(f, bkey, answers, bout){
+  const br = f && brOf(f, bkey); if(!br) return '';
+  const seen = new Set(), opts = [];
+  answers.forEach(([a, role]) => { if(!ANS[a] || seen.has(a) || opts.length >= 3) return; seen.add(a);
+    const r = res(f, br, a), c = bout ? (l => ({n:l.length, you:l.filter(x => x.result==='you').length}))(bout.tags.filter(x => x.branchKey===bkey && x.answer===a && x.result)) : evidence(f.id, bkey, a);
+    opts.push({a, label:ANS[a].label, r:r.r, src:srcOf(r), why:r.why, role, evidence: c.n ? `${bout ? 'In this bout' : 'Video tags'}: worked ${c.you} of ${c.n}` : ''}); });
+  const spec = {v:1, opp:f.name, branch:{label:br.label, sub:br.sub || '', type:br.type, side:br.side}, from: bout ? boutName(bout) : '', meas: measFor(f.id, bkey, bout), options:opts};
+  return '3d/scenario.html#' + encodeURIComponent(JSON.stringify(spec));
+}
+const rankedBest = (f, bkey, not) => { const br = brOf(f, bkey); if(!br) return []; const rank = {exp:0, conf:1, tb:2};
+  return bestAnswers(f, br).filter(a => a!==not).sort((x, y) => rank[srcOf(res(f, br, x))] - rank[srcOf(res(f, br, y))]); };
+const show3d = href => href ? `<a class="btn o" style="justify-self:start;text-decoration:none;padding:2px 10px;font-size:12.5px" href="${href}">Show in 3D</a>` : '';
 // Feedback from fixed rules on the tags: the same tags always give the same points.
 function feedback(b, f){
   const tags = b.tags, run = scoreRun(tags), done = tags.map((x, i) => ({...x, i})).filter(x => x.result), items = [];
@@ -852,15 +873,18 @@ function feedback(b, f){
   if(!leaks.length){ const one = P.filter(p => p.them >= 1).sort((x, y) => y.them - x.them)[0]; if(one) leaks.push(one); }
   leaks.forEach(p => { used.add(p.b + '|' + p.a); items.push({pri: 100 + p.them*5 - (p.them < 2 ? 40 : 0), kind:'Fix',
     title:`Her ${esc(actName(f, p.x))} scored ${p.them} of ${p.list.length} times when you answered with ${ansName(p.a)}.`,
-    body:[bestOn(p.b, p.a) || (p.b==='_other' ? 'Add this action to her card to see the answers to it.' : ''), cardLine(f, p.b, p.a), backsUp(f, p)].filter(Boolean).join('<br>'), refs:p.list}); });
+    body:[bestOn(p.b, p.a) || (p.b==='_other' ? 'Add this action to her card to see the answers to it.' : ''), cardLine(f, p.b, p.a), backsUp(f, p)].filter(Boolean).join('<br>'), refs:p.list,
+    href: f && p.b!=='_other' ? scenarioHref(f, p.b, [[p.a, 'What you did'], ...rankedBest(f, p.b, p.a).map(a => [a, 'Better answer'])], b) : ''}); });
   // 2. what worked
   P.filter(p => p.you >= 2).sort((x, y) => y.you - x.you).forEach(p => { used.add(p.b + '|' + p.a); items.push({pri: 80 + p.you*5, kind:'Keep',
-    title:`${ANS[p.a].label} against her ${esc(actName(f, p.x))} worked ${p.you} of ${p.list.length}.`, body:[cardLine(f, p.b, p.a), backsUp(f, p)].filter(Boolean).join('<br>'), refs:p.list}); });
+    title:`${ANS[p.a].label} against her ${esc(actName(f, p.x))} worked ${p.you} of ${p.list.length}.`, body:[cardLine(f, p.b, p.a), backsUp(f, p)].filter(Boolean).join('<br>'), refs:p.list,
+    href: f && p.b!=='_other' ? scenarioHref(f, p.b, [[p.a, 'What worked'], ...P.filter(q => q.b===p.b && q.them > 0).sort((x, y) => y.them - x.them).map(q => [q.a, 'What got you hit'])], b) : ''}); });
   // 3. her card against this bout
   if(f) P.forEach(p => { if(used.has(p.b + '|' + p.a) || p.b==='_other') return; const br = brOf(f, p.b); if(!br) return;
     const r = res(f, br, p.a), src = srcOf(r), n = p.list.length, same = p[r.r];
     if(n >= 2 && same === 0) items.push({pri:90, kind:'Your card', title:`Her card and this bout disagree on ${ansName(p.a)} against ${esc(br.label.toLowerCase())}.`,
-      body:`In this bout: ${['you','them','double','none'].filter(k => p[k]).map(k => `${WORD[k].toLowerCase()} ${p[k]}`).join(', ')}.<br>${cardLine(f, p.b, p.a)}`, refs:p.list});
+      body:`In this bout: ${['you','them','double','none'].filter(k => p[k]).map(k => `${WORD[k].toLowerCase()} ${p[k]}`).join(', ')}.<br>${cardLine(f, p.b, p.a)}`, refs:p.list,
+      href: scenarioHref(f, p.b, [[p.a, 'In this bout'], ...rankedBest(f, p.b, p.a).map(a => [a, 'Best on her card'])], b)});
     else if(src==='conf' && same === n) items.push({pri:65, kind:'Your card', title:`This bout backs up a "to confirm" result: ${ansName(p.a)} against ${esc(br.label.toLowerCase())} gives ${WORD[r.r].toLowerCase()}.`, body:cardLine(f, p.b, p.a), refs:p.list}); });
   // 4. how often she did each action, against her card
   const onCard = done.filter(x => f && x.branchKey && x.branchKey!=='_other' && brOf(f, x.branchKey));
@@ -898,7 +922,7 @@ function reportHTML(b){
     <div class="glegend"><span><span class="sw" style="background:#000;color:#fff">●</span>You score</span><span><span class="sw">✕</span>She scores</span><span><span class="sw"><span class="half" style="width:11px;height:11px"></span></span>Double</span><span><span class="sw" style="border-style:dashed">–</span>No touch</span><span>Under each: the score after it</span></div>
     <div id="exOut">${exDetail(b, f)}</div>`;
   const fb = feedback(b, f);
-  const fbHTML = fb.length ? `<ol class="fb">${fb.map(it => `<li><div><span class="tag ${it.kind==='Fix'?'k':''}">${it.kind}</span> <b>${it.title}</b></div>${it.body ? `<div class="muted">${it.body}</div>` : ''}<div class="refs">Exchanges ${exRefs(it.refs)}</div></li>`).join('')}</ol>`
+  const fbHTML = fb.length ? `<ol class="fb">${fb.map(it => `<li><div><span class="tag ${it.kind==='Fix'?'k':''}">${it.kind}</span> <b>${it.title}</b></div>${it.body ? `<div class="muted">${it.body}</div>` : ''}<div class="refs">Exchanges ${exRefs(it.refs)}</div>${show3d(it.href)}</li>`).join('')}</ol>`
     : `<p class="muted" style="margin:0">Not enough tags for feedback yet. Tag at least 4 exchanges with her action, your answer and the result.</p>`;
   // her actions
   const byAct = {}; done.forEach(x => { const k = x.branchKey || ''; (byAct[k] = byAct[k] || []).push(x); });
