@@ -49,6 +49,8 @@ h2 em{font-style:normal;font-family:var(--f-mono);letter-spacing:0;text-transfor
 .lvlmenu button.on{background:var(--ink);color:var(--paper)}
 .lvlmenu button.on span{color:#bbbbbb}
 .lvlmenu button:disabled{cursor:not-allowed}
+.lvlmenu a{text-align:left;border:1px solid transparent;border-radius:6px;padding:8px 10px;display:grid;gap:1px;color:inherit;text-decoration:none;border-top:1px solid var(--hair)}
+.lvlmenu a:hover{border-color:var(--ink)}
 .lvlmenu b{font-weight:600}
 .lvlmenu span{font-size:12.5px;color:var(--mid)}
 .lvl{display:flex;flex-direction:column;gap:22px}
@@ -146,6 +148,12 @@ table.rg{border-collapse:separate;border-spacing:4px;margin-left:-4px}
 .rg td button.conf{border:2px dashed var(--ink)}
 .rg td button.mine{background:var(--ink);color:var(--paper)}
 .rg td button.cur{outline:2px solid var(--ink);outline-offset:2px}
+.rg td button{position:relative}
+.rg td button .evn{position:absolute;right:1px;bottom:0;font:500 9.5px/1.1 var(--f-mono)}
+.glegend .sw.ev{font:500 9.5px var(--f-mono)}
+.evl{font-size:13px;display:grid;gap:2px}
+.evl a{color:inherit}
+.evline{font-size:12.5px;border:1px solid var(--ink);border-radius:4px;padding:1px 6px;justify-self:start}
 .half{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-radius:50%;background:linear-gradient(90deg,currentColor 50%,transparent 50%);vertical-align:middle}
 .glegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--mid);margin-top:8px}
 .glegend .sw{display:inline-grid;place-items:center;width:22px;height:20px;border:1px solid var(--hair);border-radius:4px;color:var(--ink);font-size:13px;margin-right:5px;vertical-align:middle}
@@ -159,7 +167,7 @@ table.rg{border-collapse:separate;border-spacing:4px;margin-left:-4px}
 .cv:hover .nm{text-decoration:underline}
 .cv.top .nm{font-weight:600}
 .cv .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cv .nm small{display:block;font-size:11px;color:var(--mid);font-weight:400}
+.cv .nm small{display:block;font-size:11px;color:var(--mid);font-weight:400;white-space:normal}
 .cv .num{font-family:var(--f-mono);font-size:11.5px;color:var(--mid);text-align:right;white-space:nowrap}
 .cbar{display:flex;height:12px;border:1px solid var(--ink);border-radius:2px;overflow:hidden}
 .cbar i{display:block;height:100%}
@@ -183,6 +191,7 @@ table.rg{border-collapse:separate;border-spacing:4px;margin-left:-4px}
           <button type="button" data-level="0"><b>Level 0 · Ground</b><span>Every tree you have built, for every fencer</span></button>
           <button type="button" data-level="1"><b>Level 1 · Single actions</b><span>Map one opponent: every action and your answer</span></button>
           <button type="button" data-level="2"><b>Level 2 · Real bout</b><span>Locked: score, clock, piste and a whole bout</span></button>
+          <a href="videolab/index.html"><b>Video Lab</b><span>Track a bout video, tag each exchange; tags count here</span></a>
         </div>
       </div>
       <label class="live"><input type="checkbox" id="liveToggle" checked> <span id="liveText">Coach explanations by Claude</span></label>
@@ -257,7 +266,7 @@ table.rg{border-collapse:separate;border-spacing:4px;margin-left:-4px}
         <div class="gridwrap"><table class="rg" id="rgrid"></table></div>
         <div class="glegend">
           <span><span class="sw">●</span>You score</span><span><span class="sw">✕</span>She scores</span><span><span class="sw"><span class="half" style="width:11px;height:11px"></span></span>Double</span><span><span class="sw">–</span>No touch</span>
-          <span><span class="sw exp">●</span>From your experience</span><span><span class="sw conf">●</span>To confirm</span><span><span class="sw">●</span>Textbook</span><span><span class="sw mine">●</span>Your answer in the tree</span>
+          <span><span class="sw exp">●</span>From your experience</span><span><span class="sw conf">●</span>To confirm</span><span><span class="sw">●</span>Textbook</span><span><span class="sw mine">●</span>Your answer in the tree</span><span><span class="sw ev">3/4</span>Video tags: worked 3 of 4</span>
         </div>
         <div id="cellOut"></div>
       </div>
@@ -455,8 +464,21 @@ const BUILTIN = [
 /* ---------- State ---------- */
 let custom = [];
 try{ custom = JSON.parse(localStorage.getItem('erl-fencers') || '[]'); if(!Array.isArray(custom)) custom = []; }catch(e){ custom = []; }
-const saveCustom = () => { try{ localStorage.setItem('erl-fencers', JSON.stringify(custom)); }catch(e){} };
+const saveCustom = () => { try{ localStorage.setItem('erl-fencers', JSON.stringify(custom)); }catch(e){} writeRoster(); };
 const ALL = () => BUILTIN.concat(custom);
+// The Video Lab reads this list to link a video name to a fencer card.
+function writeRoster(){ try{ localStorage.setItem('erl-roster', JSON.stringify({v:1, fencers: ALL().map(f => ({id:f.id, name:f.name, custom:!!f.custom, branches:f.branches.map(b => ({key:b.key, side:b.side, label:b.label, type:b.type}))}))})); }catch(e){} }
+writeRoster();
+/* ---------- Evidence from tagged video ('erl-evidence', written by the Video Lab) ---------- */
+let EVID = [];
+function loadEvidence(){ try{ const a = JSON.parse(localStorage.getItem('erl-evidence') || '[]'); EVID = Array.isArray(a) ? a.filter(e => e && e.fencerId && e.branchKey && ANS[e.answer] && VAL[e.result] !== undefined) : []; }catch(e){ EVID = []; } }
+loadEvidence();
+function evidence(fid, bkey, ans){
+  const list = EVID.filter(e => e.fencerId===fid && (!bkey || e.branchKey===bkey) && (!ans || e.answer===ans));
+  const c = {n:list.length, you:0, them:0, double:0, none:0, list}; list.forEach(e => c[e.result]++); return c;
+}
+const workedTxt = c => `worked ${c.you} of ${c.n}`;
+const clipLink = e => `<a href="videolab/index.html#clip=${encodeURIComponent(e.clip && e.clip.file || '')}&t=${e.clip ? e.clip.t0 : 0}">${esc(e.clip && e.clip.file || 'clip')} ${e.clip ? e.clip.t0.toFixed(2) + '–' + e.clip.t1.toFixed(2) + ' s' : ''}</a>`;
 let savedPlans = {};
 try{ savedPlans = JSON.parse(localStorage.getItem('erl-plans') || '{}') || {}; }catch(e){ savedPlans = {}; }
 const S = {fid:'nl', plans:savedPlans, ex:0, cur:null, bet:null, log:[], cardOpen:null, level:1};
@@ -518,6 +540,7 @@ function branchHTML(f, br, row){
   const ansNode = `<div class="node ans" id="a-${br.key}" style="grid-row:${row};grid-column:3">
     <label class="fl">You answer with<select data-resp="${br.key}">${opts}</select></label>
     <label class="fl">Why<textarea data-why="${br.key}" placeholder="Why does this work against ${esc(br.label.toLowerCase())}?">${esc(p.why)}</textarea></label>
+    ${(c => c.n ? `<span class="evline">Video tags: ${workedTxt(c)}</span>` : '')(p.resp ? evidence(f.id, br.key, p.resp) : {n:0})}
     <div class="row"><button class="btn o" type="button" data-check="${br.key}" ${p.resp?'':'disabled'}>Check</button></div>
   </div>`;
   let resNode;
@@ -574,8 +597,8 @@ function renderGrid(){
   const mineCols = new Set(f.branches.map(b => pl[b.key] && pl[b.key].resp).filter(Boolean));
   const head = `<tr><th></th>${keys.map(a => `<th class="ans ${mineCols.has(a)?'mineCol':''}" scope="col"><span>${SHORT[a]}</span></th>`).join('')}</tr>`;
   const rows = f.branches.map(b => `<tr><th class="act" scope="row"><b>${esc(b.label)}</b><small>${esc(b.side)} · ${Math.round(b.p*100)}%</small></th>` +
-    keys.map(a => { const r = res(f, b, a), src = srcOf(r), mine = pl[b.key] && pl[b.key].resp===a, cur = S.cell && S.cell.b===b.key && S.cell.a===a;
-      return `<td><button type="button" class="${src==='tb'?'':src} ${mine?'mine':''} ${cur?'cur':''}" data-cb="${b.key}" data-ca="${a}" aria-label="${esc(ANS[a].label)} against ${esc(b.label)}: ${RESULT_TXT[r.r]}, ${SRC_TXT[src]}${mine?', your answer':''}">${SYM[r.r]}</button></td>`; }).join('') + `</tr>`).join('');
+    keys.map(a => { const r = res(f, b, a), ev = evidence(f.id, b.key, a), src = srcOf(r), mine = pl[b.key] && pl[b.key].resp===a, cur = S.cell && S.cell.b===b.key && S.cell.a===a;
+      return `<td><button type="button" class="${src==='tb'?'':src} ${mine?'mine':''} ${cur?'cur':''}" data-cb="${b.key}" data-ca="${a}" aria-label="${esc(ANS[a].label)} against ${esc(b.label)}: ${RESULT_TXT[r.r]}, ${SRC_TXT[src]}${mine?', your answer':''}${ev.n?`, video tags: ${workedTxt(ev)}`:''}">${SYM[r.r]}${ev.n?`<span class="evn" aria-hidden="true">${ev.you}/${ev.n}</span>`:''}</button></td>`; }).join('') + `</tr>`).join('');
   $('#rgrid').innerHTML = head + rows;
   renderCell(); renderCoverage();
 }
@@ -587,8 +610,15 @@ function renderCell(){
   out.innerHTML = `<div class="cell"><div class="s muted">${esc(f.name)} ${b.side.toLowerCase()}: <b style="color:#000">${esc(b.label)}</b> · you answer: <b style="color:#000">${esc(ANS[a].label)}</b></div>
     <div class="big">${RESULT_TXT[r.r]}</div><div>${esc(r.why)}</div>
     <div><span class="tag ${src==='exp'?'k':''}">${SRC_TXT[src]}</span> <span class="tag">${verdict(f, b, a)}</span></div>
+    ${evHTML(f, b, a)}
     ${others ? `<div class="muted" style="font-size:13.5px">${others}</div>` : ''}
     <div class="row">${mine ? '<span class="muted">This is your answer in the tree.</span>' : `<button class="btn" type="button" data-use="1">Use as my answer to ${esc(b.label.toLowerCase())}</button>`}</div></div>`;
+}
+function evHTML(f, b, a){
+  const c = evidence(f.id, b.key, a); if(!c.n) return '';
+  const parts = ['you','them','double','none'].filter(k => c[k]).map(k => `${RESULT_TXT[k].toLowerCase()} ${c[k]}`).join(', ');
+  return `<div class="evl"><div><span class="tag k">From your video tags</span> <b>${workedTxt(c)}</b> <span class="muted">(${parts})</span></div>
+    ${c.list.slice(0, 6).map(e => `<div class="muted">${esc(e.date || '')} · ${RESULT_TXT[e.result].toLowerCase()} · ${clipLink(e)}</div>`).join('')}${c.n > 6 ? `<div class="muted">and ${c.n - 6} more</div>` : ''}</div>`;
 }
 function renderCoverage(){
   const f = F(), pl = plan(), list = Object.keys(ANS).map(a => coverage(f, a)).sort((x,y) => y.v - x.v || y.exp - x.exp || y.conf - x.conf || y.sc - x.sc);
@@ -597,7 +627,7 @@ function renderCoverage(){
   const planLine = pn ? `Your current tree: you score in <b>${Math.round(psc*100)}%</b> of her game, she scores in <b>${Math.round(pls*100)}%</b>${pn < f.branches.length ? ` (${f.branches.length - pn} branch${f.branches.length-pn===1?'':'es'} still unanswered)` : ''}.` : 'Answer branches in your tree to see how much of her game your plan covers.';
   $('#covOut').innerHTML = `<div class="plan">${planLine}</div>
     <div class="muted" style="font-size:12.5px">If you used one answer every time, weighted by how often she does each action. "Textbook only" means you have not tested it against her yet.</div>
-    ${list.map((c, i) => `<button type="button" class="cv ${i===0?'top':''}" data-cov="${c.a}" aria-label="${esc(ANS[c.a].label)}: you score ${Math.round(c.sc*100)}%, she scores ${Math.round(c.ls*100)}%"><span class="nm">${SHORT[c.a]}<small>${c.ev}</small></span>
+    ${list.map((c, i) => `<button type="button" class="cv ${i===0?'top':''}" data-cov="${c.a}" aria-label="${esc(ANS[c.a].label)}: you score ${Math.round(c.sc*100)}%, she scores ${Math.round(c.ls*100)}%"><span class="nm">${SHORT[c.a]}<small>${c.ev}${(e => e.n ? ` · video: ${workedTxt(e)}` : '')(evidence(f.id, '', c.a))}</small></span>
       <span class="cbar"><i class="s" style="width:${c.sc*100}%"></i><i class="n" style="width:${c.nt*100}%"></i><i class="l" style="width:${c.ls*100}%"></i></span>
       <span class="num">${Math.round(c.sc*100)}% · ${Math.round(c.ls*100)}%</span></button>`).join('')}
     <div class="glegend" style="margin-top:2px"><span><span class="sw" style="background:#000"></span>You score</span><span><span class="sw"></span>Double or nothing</span><span><span class="sw" style="background:repeating-linear-gradient(45deg,#000 0 1.5px,#fff 1.5px 4px)"></span>She scores</span></div>`;
@@ -724,7 +754,7 @@ function renderGround(){
   let branches = 0, answered = 0, checked = 0, best = 0, mine = 0; const used = {};
   fs.forEach(f => { const p = S.plans[f.id] || {}; f.branches.forEach(b => { branches++; const x = p[b.key]; if(x && x.resp){ answered++; used[x.resp] = (used[x.resp]||0)+1; if(x.checked){ checked++; const v = verdict(f, b, x.resp); if(v==='Best answer' || v==='As good as it gets here') best++; if(res(f, b, x.resp).yours) mine++; } } }); });
   const top = Object.entries(used).sort((a,b)=>b[1]-a[1])[0];
-  $('#gSum').innerHTML = `<span><b>${fs.length}</b>opponents</span><span><b>${branches}</b>branches</span><span><b>${answered}</b>answered</span><span><b>${checked}</b>checked</span><span><b>${best}</b>best answers</span>` +
+  $('#gSum').innerHTML = `<span><b>${fs.length}</b>opponents</span><span><b>${branches}</b>branches</span><span><b>${answered}</b>answered</span><span><b>${checked}</b>checked</span><span><b>${best}</b>best answers</span>` + (EVID.length ? `<span><b>${EVID.filter(e => fs.some(f => f.id===e.fencerId)).length}</b>tagged touches from video</span>` : '') +
     (top ? `<span>Your most used answer: <b style="font-family:var(--f-body);font-size:15px;font-weight:600">${esc(ANS[top[0]].label.toLowerCase())}</b>(${top[1]} ${top[1]===1?'branch':'branches'})</span>` : '');
   $('#gTrees').innerHTML = fs.map(f => {
     const p = S.plans[f.id] || {}, n = f.branches.length, gid = 'g-' + f.id;
@@ -804,6 +834,10 @@ tree.addEventListener('click', e => {
 });
 $('#liveToggle').addEventListener('change', () => renderTree());
 
+window.addEventListener('storage', e => {
+  if(e.key==='erl-fencers'){ try{ const c = JSON.parse(e.newValue || '[]'); if(Array.isArray(c)) custom = c; }catch(err){} writeRoster(); }
+  if(e.key==='erl-evidence' || e.key==='erl-fencers'){ loadEvidence(); renderAll(); if(S.level===0) renderGround(); }
+});
 renderAll();
 let startLevel = 1; try{ const v = parseInt(localStorage.getItem('erl-level')); if(v===0 || v===2) startLevel = v; }catch(e){}
 setLevel(startLevel);
