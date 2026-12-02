@@ -62,6 +62,7 @@ h2 em{font-style:normal;font-family:var(--f-mono);letter-spacing:0;text-transfor
 .locked{border:1.5px dashed var(--ink);border-radius:8px;padding:20px;display:grid;gap:10px;max-width:80ch}
 .locked ul{margin:0;padding-left:18px}
 .fc .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.fc .z{font-family:var(--f-mono);font-size:11px;font-weight:400;margin-right:6px;vertical-align:2px}
 .fc .top i{font-style:normal;font-family:var(--f-mono);font-size:13px}
 .fc:hover{background:var(--soft)}
 .fc.on{background:var(--ink);color:var(--paper)}
@@ -221,7 +222,7 @@ table.rg{border-collapse:separate;border-spacing:4px;margin-left:-4px}
     <details class="add" id="addBox">
       <summary>Add a fencer</summary>
       <form class="form" id="addForm" novalidate>
-        <label>Name<input id="fName" required placeholder="e.g. N."></label>
+        <label>Name<input id="fName" required placeholder="e.g. N"></label>
         <label>Hand<select id="fHand"><option>Right</option><option>Left</option></select></label>
         <label>Build<input id="fBuild" placeholder="e.g. short but fast"></label>
         <label>Attack % (rest is defence)<input id="fPct" type="number" min="0" max="100" value="50"></label>
@@ -362,7 +363,7 @@ const RESULT_TXT = {you:'You score', them:'They score', double:'Double', none:'N
 
 /* ---------- Your real opponents (from your notes) ---------- */
 const BUILTIN = [
-  {id:'n', name:'N.', hand:'Right', build:'Short but fast', honesty:.85,
+  {id:'n', name:'N', z:7, hand:'Right', build:'Short but fast', honesty:.85,
    notes:'Very strong on the blade. Sometimes flicks to hand and foot.',
    works:'Feint, straight.', hurts:'Her parry 8 then lunge or attack.',
    branches:[
@@ -379,7 +380,7 @@ const BUILTIN = [
           fleche:R('them','A straight flèche is still a simple attack: parry 8 catches it and she ripostes.'),
           beat:R('them','She is stronger on the blade, then takes your finish in 8 and ripostes.')}
    }},
-  {id:'na', name:'Na.', hand:'Right', build:'Tall, long arms', honesty:.85,
+  {id:'na', name:'Na', z:11, hand:'Right', build:'Tall, long arms', honesty:.85,
    notes:'Weird footwork: sometimes just stands there. Very fast extension.',
    works:'Flèche to the arm when she steps in. Waiting for her attack and taking it with parry 4 riposte.',
    hurts:'Reacting to her extended-arm feints and being a moment late, so she counters you.',
@@ -394,7 +395,7 @@ const BUILTIN = [
      def:{feint:R('them','You react to her extended-arm feints, arrive a moment late, and her fast extension counters your arm. This is how she usually hits you.'),
           straight:R('them','Her long arms and fast extension hit your arm before your attack arrives.')}
    }},
-  {id:'k', name:'K.', hand:'Right', build:'Tall and big', honesty:.55,
+  {id:'k', name:'K', z:19, hand:'Right', build:'Tall and big', honesty:.55,
    notes:'Strong arm and straight line. Feints to the hand a lot.',
    works:'Straight flèche with six opposition on an off tempo.',
    hurts:'Your attacks getting blocked and riposted.',
@@ -410,7 +411,7 @@ const BUILTIN = [
           fleche:R('them','A straight flèche with no opposition gets parried or countered by her strong arm.'),
           fleche6:R('you','Six opposition closes the line her counter and parry need, and the off tempo beats her timing.')}
    }},
-  {id:'e', name:'E.', hand:'Right', build:'Tall, long reach, French grip', honesty:.8, mixGuess:true, fakesUnknown:true,
+  {id:'es', name:'Es', z:99, hand:'Right', build:'Tall, long reach, French grip', honesty:.8, mixGuess:true, fakesUnknown:true,
    notes:'Strong on the blade. Pressures with big steps and her point on you. Still unknown: her finishing action and target, her defence besides parrying, any tell before the pressure starts.',
    works:'Scored once under her hand (low line).',
    hurts:'Being walked back into the last third. Attacking after her step lands, when she is balanced and ready to parry. Not committing; distance too close.',
@@ -432,7 +433,7 @@ const BUILTIN = [
           low:R('you','You went under her hand and scored once. The low line may be her slowest to cover; it needs more touches to confirm.'),
           feint:R('you','A feint draws her strong parry; deceive it and hit.', true)}
    }},
-  {id:'no', name:'No.', hand:'Right', build:'Medium height, very strong arms and legs', honesty:.8, mixGuess:true, fakesUnknown:true,
+  {id:'no', name:'No', z:102, hand:'Right', build:'Medium height, very strong arms and legs', honesty:.8, mixGuess:true, fakesUnknown:true,
    notes:'Huge steps forward. Attacks more than she waits. Very strong take-six lunges: very fast, but defendable once you are ready. You can usually feel her attack starting from a bit far. Very reactive to your feints: she goes to take your blade. Untried idea: coupé (cut-over).',
    works:'Waiting for her attack and taking it with parry 4 (footwork a little late, so you barely caught it). Feint-lunge to the body to draw her take, then parry 4 and riposte: second intention, counter-parry.',
    hurts:'Her take-six lunge caught you off guard for the first two touches.',
@@ -493,7 +494,7 @@ function renderFencers(){
   $('#fencers').innerHTML = ALL().map(f => {
     const open = S.cardOpen===f.id;
     return `<div class="fwrap"><button type="button" class="fc ${f.id===S.fid?'on':''}" data-f="${f.id}" aria-pressed="${f.id===S.fid}" aria-expanded="${open}" aria-controls="fdetail">
-      <span class="top"><b>${esc(f.name)}</b><i aria-hidden="true">${open?'−':'+'}</i></span><span class="ty">${handTxt(f)}${f.build?' · '+esc(f.build):''}</span></button></div>`;
+      <span class="top"><b>${f.z ? `<small class="z">${f.z}</small>` : ''}${esc(f.name)}</b><i aria-hidden="true">${open?'−':'+'}</i></span><span class="ty">${handTxt(f)}${f.build?' · '+esc(f.build):''}</span></button></div>`;
   }).join('');
   const f = ALL().find(x => x.id===S.cardOpen), d = $('#fdetail');
   if(!f){ d.innerHTML = ''; return; }

@@ -4,8 +4,8 @@ You are working in the GitHub repository elaineh16/fencing-simulator: Épée Rea
 A visual map of what each real opponent can do, what the fencer answers with, and what it leads to. It is a simulator, not a game: no betting, no scoring against the computer, no guessing rounds. Épée only (whole-body target, no right of way, doubles count except at the last touch).
 
 ## Current state
-- index.html: the simulator. Levels menu (top right): Level 0 · Ground (all saved trees), Level 1 · Single actions (fencer cards, response grid of her actions × 13 answers, coverage ranking, editable decision tree with coach checks), Level 2 · Real bout (locked). Five real opponents: N., Na., K., E., No. Results come from TYPES (textbook) with per-fencer overrides in `over`, each labelled as experience, to confirm, or textbook.
-- 3d/sample-e.html: scripted three.js replay of three answers to E.'s pressure.
+- index.html: the simulator. Levels menu (top right): Level 0 · Ground (all saved trees), Level 1 · Single actions (fencer cards, response grid of her actions × 13 answers, coverage ranking, editable decision tree with coach checks), Level 2 · Real bout (locked). Five real opponents: N, Na, K, Es, No. Results come from TYPES (textbook) with per-fencer overrides in `over`, each labelled as experience, to confirm, or textbook.
+- 3d/sample-es.html: scripted three.js replay of three answers to Es's pressure.
 - videolab/index.html: Video Lab phase 1. A video file stays on the device; MediaPipe Pose Landmarker (videolab/mp/, tasks-vision 0.10.14) tracks both fencers with one crop window and tracker per fencer; tracks are cleaned, aligned to the piste, scaled from leg length, and replayed beside the video in 3D. Analyses are saved in IndexedDB.
 
 ## Your task: build Phase 2 · Tagging in videolab/index.html

@@ -15,14 +15,14 @@ December 1, 2026 · Live version: the Claude doc "Épée Read Room design docume
 
 ## What exists today
 
-Three working pages, all single self-contained HTML files. Five real opponents are built in: N., Na., K., E. and No.
+Three working pages, all single self-contained HTML files. Five real opponents are built in: N, Na, K, Es and No.
 
 | Page | What it does | Status |
 | --- | --- | --- |
 | Simulator, Level 0 · Ground | Every saved tree for every fencer in one view, with totals | Built |
 | Simulator, Level 1 · Single actions | Fencer cards, response grid (her actions × your 13 answers), coverage ranking, editable decision tree with coach checks | Built |
 | Simulator, Level 2 · Real bout | Placeholder listing what the bout level will add | Locked |
-| E. in 3D | Scripted 3D replay of three answers to her big-step pressure | Sample |
+| Es in 3D | Scripted 3D replay of three answers to her big-step pressure | Sample |
 | Video Lab | Video on device → both fencers tracked → video and 3D replay side by side | Phase 1 built |
 | Next stage: bout trainer | Older whole-bout trainer with score, clock and priority minute | Parked |
 | Piste Épée | Original real-time arcade bout | Parked |
@@ -60,7 +60,7 @@ A fencer is a set of branches; each branch is one action she makes, mapped to a 
 
 ```js
 // Fencer
-{ id: 'no', name: 'No.', hand: 'Right', build: 'Medium height, very strong arms and legs',
+{ id: 'no', name: 'No', hand: 'Right', build: 'Medium height, very strong arms and legs',
   honesty: 0.8,            // how often her tells are genuine
   mixGuess: true, fakesUnknown: true,
   notes, works, hurts,     // your scouting, as text
@@ -109,7 +109,7 @@ Phase 2 is next: tagging turns tracked video into evidence for the response grid
 
 | Phase | Delivers | Done when |
 | --- | --- | --- |
-| 2 · Tagging | Timeline under the video: mark each exchange's start, her action, your answer and the result. Footwork suggestions (advance, retreat, lunge, flèche) from hip and foot motion. Measurements per exchange: her step length and tempo, distance at launch, reaction time. Tagged results flow into the simulator grid as counts ("parry 4 vs No.: worked 3 of 4") linked to the clip. | A tagged section of YOU_vs_RIVAL updates Rival's grid and tree; footwork suggestions match your tags in most exchanges |
+| 2 · Tagging | Timeline under the video: mark each exchange's start, her action, your answer and the result. Footwork suggestions (advance, retreat, lunge, flèche) from hip and foot motion. Measurements per exchange: her step length and tempo, distance at launch, reaction time. Tagged results flow into the simulator grid as counts ("parry 4 vs No: worked 3 of 4") linked to the clip. | A tagged section of YOU_vs_RIVAL updates Rival's grid and tree; footwork suggestions match your tags in most exchanges |
 | 3 · What-if | Pick a moment in a real exchange, swap your action, replay her real motion against the alternative. Result from timing (whose point arrives first at her real speeds) and her results table. Side-by-side compare. | You can rerun any tagged exchange with a different answer and see why it changes |
 | 4 · Patterns | Per-fencer averages across bouts: distances, tempo, step lengths, the frames before each action (tells). Level 2 · Real bout unlocked from whole tagged bouts. | Each fencer's card shows measured numbers from at least two bouts |
 | Later | Blade detector trained on labelled fencing footage; piste end-line detection for absolute position | Blade tip within a few centimetres on test frames |
@@ -135,7 +135,7 @@ Repository: [elaineh16/fencing-simulator](https://github.com/elaineh16/fencing-s
 
 ```text
 index.html                     Simulator: Levels 0–2, fencers, grid, tree
-3d/sample-e.html                3D sample: E.'s big-step pressure
+3d/sample-es.html                3D sample: Es's big-step pressure
 videolab/index.html            Video Lab, phase 1
 videolab/mp/                   Pose engine (tasks-vision 0.10.14) and model
 next-stage/bout-trainer.html   Parked whole-bout trainer

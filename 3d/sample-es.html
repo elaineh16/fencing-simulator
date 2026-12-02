@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
-<title>E. in 3D</title>
+<title>Es in 3D</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -86,15 +86,15 @@ h2{margin:0 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;f
 
 <div class="wrap">
   <header class="head">
-    <h1>E. in 3D</h1>
-    <p>Sample: E.'s big-step pressure with her point on you, and three ways to answer it. Scrub, slow it down and change the camera to see where the timing is won or lost.</p>
+    <h1>Es in 3D</h1>
+    <p>Sample: Es's big-step pressure with her point on you, and three ways to answer it. Scrub, slow it down and change the camera to see where the timing is won or lost.</p>
   </header>
 
   <div class="scen" role="group" aria-label="Scenario" id="scen"></div>
 
   <div class="stage" id="stage">
     <canvas id="c" aria-label="3D view of the exchange"></canvas>
-    <div class="lamps"><span class="lamp" id="lampYou"><i></i>You</span><span class="lamp" id="lampEm"><i></i>E.</span></div>
+    <div class="lamps"><span class="lamp" id="lampYou"><i></i>You</span><span class="lamp" id="lampEm"><i></i>Es</span></div>
     <div id="tags"></div>
     <div class="cap" id="cap"><span id="capText">Loading the 3D scene…</span><span id="gap"></span></div>
     <div class="err" id="err" hidden><div><b>The 3D scene could not load.</b><br><span class="lbl">This page loads three.js from cdn.jsdelivr.net. Check your connection and reload.</span></div></div>
@@ -142,7 +142,7 @@ const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 /* ---------------- Fencers ---------------- */
 const BLADE = 0.9;
 const YOU = {key:'you', name:'You', dir:1, s:1.0, kit:0x2a2a2a, mask:0x000000, L:{thigh:.46, shin:.46, torso:.52, ua:.30, fa:.28}};
-const EM  = {key:'em', name:'E.', dir:-1, s:1.07, kit:0xf5f5f5, mask:0x111111, L:{thigh:.49, shin:.49, torso:.556, ua:.33, fa:.31}};
+const EM  = {key:'em', name:'Es', dir:-1, s:1.07, kit:0xf5f5f5, mask:0x111111, L:{thigh:.49, shin:.49, torso:.556, ua:.33, fa:.31}};
 
 /* ---------------- Tracks (keyframes with smooth easing) ---------------- */
 function ev(track, t){
@@ -182,7 +182,7 @@ function custom(F, T, t, handOff, bdv){ const sp = shoulderOf(F,T,t), hand = add
 function bladeKey(T, t, o){ T.tip.push([t, o.tip]); T.bd.push([t, o.bd]); }
 
 function baseTracks(){
-  // E.: two big steps forward (0.55 m each), point on you. You give ground once, then hold.
+  // Es: two big steps forward (0.55 m each), point on you. You give ground once, then hold.
   const em = {
     hx:  [[0,1.6],[0.05,1.6],[0.3,1.3],[0.5,1.15],[0.7,1.15],[0.95,0.88],[1.2,0.7]],
     hy:  [[0,0.856]],
@@ -216,7 +216,7 @@ const SCEN = {
   after: {
     title:'Launch after her foot lands', sub:'What happened in your bout',
     dur:2.0, touch:{t:1.5, who:'em'},
-    result:'E. scores', src:'From your bout', srcK:true,
+    result:'Es scores', src:'From your bout', srcK:true,
     beats:[
       [0.00,'She takes a big step in, point on you. You give ground.'],
       [0.70,'Second big step: her front foot lifts.'],
@@ -224,7 +224,7 @@ const SCEN = {
       [1.00,'You launch your attack to her left.'],
       [1.16,'Forward parry: she takes your blade.'],
       [1.30,'Riposte to your chest.'],
-      [1.50,'Touch: E.']
+      [1.50,'Touch: Es.']
     ],
     marks:[[0.7,'Foot lifts'],[0.95,'Foot lands'],[1.0,'You launch'],[1.5,'Touch']],
     build(T){
@@ -428,7 +428,7 @@ function selectScen(id){
 function updatePlay(){ $('#play').textContent = st.playing ? 'Pause' : (st.t >= SCEN[st.id].dur - 1e-3 ? 'Replay' : 'Play'); }
 
 const tags = {you: document.createElement('span'), em: document.createElement('span')};
-tags.you.className = tags.em.className = 'tag3d'; tags.you.textContent = 'You'; tags.em.textContent = 'E.';
+tags.you.className = tags.em.className = 'tag3d'; tags.you.textContent = 'You'; tags.em.textContent = 'Es';
 $('#tags').append(tags.you, tags.em);
 function placeTag(el, p){
   tmpV.set(p[0], p[1] + 0.3, p[2]).project(camera);
